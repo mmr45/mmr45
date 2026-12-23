@@ -73,9 +73,9 @@
 <br />
 
 <p align="center">
-  <a href="https://my-watt-up.vercel.app"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://mmr45-profil.vercel.app/img/projet-mywattup.svg?mode=dark&amp;v=4" />
-  <img src="https://mmr45-profil.vercel.app/img/projet-mywattup.svg?mode=light&amp;v=4" alt="MyWattUp — le coach qui croise sommeil, sport et alimentation : score d'énergie, repas adaptés, scanner de produits." width="100%" />
+  <a href="https://mywattup.app"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://mmr45-profil.vercel.app/img/projet-mywattup.svg?mode=dark&amp;v=5" />
+  <img src="https://mmr45-profil.vercel.app/img/projet-mywattup.svg?mode=light&amp;v=5" alt="MyWattUp — le coach qui croise sommeil, sport et alimentation : score d'énergie, repas adaptés, scanner de produits." width="100%" />
 </picture></a>
 </p>
 
