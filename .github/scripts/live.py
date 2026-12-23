@@ -22,7 +22,7 @@ from profil import BASE_CSS, MONO, PAL, SANS, card_bg, esc, svg, t  # noqa: E402
 
 SITES = {
     "batipro": ("Bâtipro", "https://batipro-ten.vercel.app"),
-    "mywattup": ("MyWattUp", "https://my-watt-up.vercel.app"),
+    "mywattup": ("MyWattUp", "https://mywattup.app"),
 }
 LOGIN = os.environ.get("GH_LOGIN", "mmr45")
 GARDE = 48

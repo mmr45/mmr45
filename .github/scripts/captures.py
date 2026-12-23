@@ -19,7 +19,7 @@ OUT = os.path.join(ROOT, "assets", "captures")
 
 SITES = {
     "batipro": "https://batipro-ten.vercel.app/",
-    "mywattup": "https://my-watt-up.vercel.app/",
+    "mywattup": "https://mywattup.app/",
 }
 
 BUREAU = dict(viewport={"width": 1280, "height": 800}, device_scale_factor=1, color_scheme="light")

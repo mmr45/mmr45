@@ -4,7 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { REDIS, rget, rset } from './store.js';
 
-export const SITES = { batipro: 'https://batipro-ten.vercel.app', mywattup: 'https://my-watt-up.vercel.app' };
+export const SITES = { batipro: 'https://batipro-ten.vercel.app', mywattup: 'https://mywattup.app' };
 const CHEMIN = 'stats/live.json';
 const SEED = 'https://raw.githubusercontent.com/mmr45/mmr45/live/historique.json';
 const LOCAL = !process.env.BLOB_READ_WRITE_TOKEN;

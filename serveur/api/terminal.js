@@ -3,7 +3,7 @@ import { themeActuel } from '../lib/theme.js';
 import { avecLangue } from '../lib/langue.js';
 import { renderTerminal } from '../lib/rendu.js';
 
-const SITES = ['https://batipro-ten.vercel.app', 'https://my-watt-up.vercel.app'];
+const SITES = ['https://batipro-ten.vercel.app', 'https://mywattup.app'];
 
 async function ping(url) {
   const t0 = performance.now();

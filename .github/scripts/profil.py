@@ -378,7 +378,7 @@ PROJETS = {
         stack=["JavaScript", "Supabase", "Stripe", "Vercel"],
     ),
     "mywattup": dict(
-        nom="MyWattUp", tag="SAAS · SANTÉ", url="my-watt-up.vercel.app", img="mywattup.png",
+        nom="MyWattUp", tag="SAAS · SANTÉ", url="mywattup.app", img="mywattup.png",
         pitch=["Le coach qui croise sommeil,", "sport et alimentation."],
         feats=["Score d'énergie + conseil IA du jour", "Repas selon objectif et allergies",
                "Scanner de produits (code-barres)", "Offre gratuite et offre Pro"],
