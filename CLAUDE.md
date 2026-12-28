@@ -1,6 +1,6 @@
 # Profil GitHub d'Osman (mmr45/mmr45)
 
-Ce dépôt est le profil GitHub d'Osman : peintre en bâtiment, développeur, fondateur de Bâtipro et MyWattUp. Le README s'affiche sur github.com/mmr45. Tout est en français, sauf la version anglaise générée automatiquement.
+Ce dépôt est le profil GitHub d'Osman : peintre en bâtiment, développeur, fondateur de quatre SaaS (Bâtipro, MyWattUp, PostPilot, Passe au Vert). Le README s'affiche sur github.com/mmr45. Tout est en français, sauf la version anglaise générée automatiquement.
 
 ## Règles absolues
 
@@ -34,6 +34,14 @@ serveur/           projet Vercel « mmr45-profil » → https://mmr45-profil.ver
 - Les cartes dynamiques (`/terminal.svg`, `/vues.svg`, `/live.svg`, `/reactions.svg`, `/mur.svg`, `/theme-actuel.svg`) sont redessinées à chaque affichage.
 - La version anglaise des cartes dynamiques passe par `avecLangue(lang, rendu)` et `traduitSvg` dans `lib/langue.js`. Pour traduire un nouveau texte français, ajoute-le dans `EXACT` ou `REGLES`.
 
+### Design (décembre 2026) : la matière du peintre
+
+- Fond uni, ruban de masquage et passes de rouleau. Pas de halo, de grille, ni de titres en majuscules avec emoji.
+- Titres en Bricolage Grotesque 800 (licence OFL), réduite aux caractères utiles dans `serveur/lib/police.json`. Un `<img>` ne charge aucune police externe : chaque SVG embarque la sienne. Les gabarits de `themes/` contiennent `__POLICE__`, remplacé par `api/img.js`. Un caractère absent du fichier s'affiche dans la police de secours.
+- Chaque SaaS a sa teinte et sa scène animée, indépendantes du thème : `PROJETS` et `scene_*` dans `profil.py`.
+- Ajouter un SaaS : `captures.py` (`SITES`), `profil.py` (`PROJETS`, scène, `OUTILS`, parcours, table anglaise), `lib/live.js` (`SITES`), `lib/cartes.js` (`NOMS_SAAS`), `api/img.js` (`NOMS`, `chiffresSucces`), `README.md`, `readme_en.py`, `serveur/lecture.html`.
+- La feuille de route reste limitée à Bâtipro et MyWattUp (`SAAS` dans `activite.py`) : elle publie des titres de PR, et les dépôts des deux autres sont privés.
+
 ### Données et stockage
 
 - **Redis (Upstash, offre gratuite via le Marketplace Vercel)** stocke le thème choisi, le mur, les visites, les réactions et l'historique « en direct » (`lib/store.js`, variables `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Clés `mmr45:<nom>`.
@@ -47,8 +55,8 @@ serveur/           projet Vercel « mmr45-profil » → https://mmr45-profil.ver
 | Workflow | Quand | Rôle |
 |---|---|---|
 | `activite.yml` | chaque nuit, ou au push du script | `donnees.json` et carte activité sur la branche `stats` |
-| `captures.yml` | lundi, à la main, ou au push du script | captures Playwright de Bâtipro et MyWattUp, puis `profil.py`, puis commit |
-| `live.yml` | toutes les 30 min | mesure des deux SaaS, branche `live` |
+| `captures.yml` | lundi, à la main, ou au push du script | captures mobiles Playwright des quatre SaaS, puis `profil.py`, puis commit |
+| `live.yml` | toutes les 30 min | mesure de Bâtipro et MyWattUp, branche `live` (sert seulement à amorcer l’historique ; la carte « En direct » mesure les quatre sites elle-même) |
 | `snake.yml` | chaque nuit | animation snake (sortie sur la branche `output`) |
 
 Les branches de données (`live`, `stats`, `output`) reçoivent un `serveur/vercel.json` avec `git.deploymentEnabled: false`, posé par leur workflow. Sans lui, Vercel tente un build de preview à chaque push et envoie un e-mail « Preview deployment failed » (dossier `serveur` absent). Garde cette étape si tu modifies ces workflows.
@@ -56,12 +64,12 @@ Les branches de données (`live`, `stats`, `output`) reçoivent un `serveur/verc
 ## Pièges connus (déjà rencontrés)
 
 1. **Le cache de camo.** GitHub fait passer toutes les images par son proxy camo, dont les caches sont **régionaux**. Un test depuis les États-Unis ne prouve donc pas ce qu'on voit en France.
-   - Pour vider le cache d'une image, **change son adresse** : ajoute `&v=N` ou incrémente-le. Le README est actuellement en `v=4`, sauf stats et ville en `v=5`.
+   - Pour vider le cache d'une image, **change son adresse** : ajoute `&v=N` ou incrémente-le. Le README est actuellement en `v=7` partout.
    - Camo suit les redirections et garde la cible en cache pendant un an. **`/img` ne doit jamais rediriger** : en cas d'erreur, il renvoie un 503 non mis en cache.
    - Les cartes dynamiques envoient `Cache-Control: no-cache, no-store, must-revalidate, max-age=0`. Le cache CDN de Vercel se règle à part, avec `Vercel-CDN-Cache-Control`.
 2. **GitHub entoure toute image d'un lien vers l'image.** Une image cliquable doit avoir son propre `<a href>`. Dans un `<summary>`, utilise du texte plutôt qu'une image, sinon le menu déroulant ne s'ouvre plus.
 3. **Les liens relatifs sont cassés sur github.com/mmr45.** Utilise toujours des URL absolues, par exemple `https://github.com/mmr45/mmr45/blob/main/README.en.md`.
-4. **Le crayon d'édition de GitHub**, visible par Osman en haut à droite du README, recouvre ce qui est placé à cet endroit. Ne mets rien de cliquable en haut à droite. Le choix de langue est en boutons centrés.
+4. **Le crayon d'édition de GitHub**, visible par Osman en haut à droite du README, recouvre ce qui est placé à cet endroit. Ne mets rien de cliquable en haut à droite. Le choix de langue est en liens centrés.
 5. **Dans un `srcset`, la virgule sépare les candidats.** Une virgule dans une URL doit être écrite `%2C`, par exemple pour skillicons.
 6. **Le plan Hobby de Vercel est limité à 12 fonctions.**
 7. Un nouveau déploiement Vercel prend environ 30 s après la fusion. Une image vue pendant ce temps peut apparaître cassée : recharge avant de chercher un bug.

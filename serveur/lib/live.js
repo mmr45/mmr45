@@ -1,10 +1,13 @@
-// Historique de disponibilité des deux SaaS, tenu par Vercel lui-même (Blob `stats/live.json`).
+// Historique de disponibilité des quatre SaaS, tenu par Vercel lui-même (Blob `stats/live.json`).
 // Chaque affichage de /live.svg mesure les sites en direct ; une mesure est gardée au plus
 // toutes les 15 min (96 points = 24 h). Repart de l'ancien historique tenu par GitHub Actions.
 import { readFile, writeFile } from 'node:fs/promises';
 import { REDIS, rget, rset } from './store.js';
 
-export const SITES = { batipro: 'https://batipro-ten.vercel.app', mywattup: 'https://mywattup.app' };
+export const SITES = {
+  batipro: 'https://batipro-ten.vercel.app', mywattup: 'https://mywattup.app',
+  postpilot: 'https://postpilot-production-53641101.up.railway.app', passeauvert: 'https://parcours-permis.vercel.app',
+};
 const CHEMIN = 'stats/live.json';
 const SEED = 'https://raw.githubusercontent.com/mmr45/mmr45/live/historique.json';
 const LOCAL = !process.env.BLOB_READ_WRITE_TOKEN;

@@ -1,21 +1,21 @@
 """Dessine toutes les images du profil (thème clair + thème sombre).
 
 Usage : python3 .github/scripts/profil.py
-Les SVG sont écrits dans assets/. Aucune dépendance obligatoire : Pillow sert
-seulement à compresser les captures d'écran des projets (sinon PNG brut).
+Les SVG sont écrits dans assets/. Aucune dépendance.
 
 Contraintes GitHub prises en compte :
-  - les SVG sont affichés via <img> : pas de JavaScript, pas de police externe,
-    seulement CSS + SMIL ;
+  - les SVG sont affichés via <img> : pas de JavaScript, seulement CSS + SMIL ;
+    la police des titres est intégrée à chaque image (serveur/lib/police.json) ;
   - l'état « au repos » de chaque animation est l'état final, pour que tout
     reste lisible avec prefers-reduced-motion ;
   - le texte est volontairement grand : l'image est réduite à ~360 px sur mobile.
 """
 import base64
 import glob
-import shutil
-import io
+import json
+import math
 import os
+import shutil
 from xml.sax.saxutils import escape as esc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -23,6 +23,11 @@ OUT = os.path.join(ROOT, "assets")
 
 SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif"
 MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace"
+
+with open(os.path.join(ROOT, "serveur", "lib", "police.json"), encoding="utf-8") as f:
+    POLICE = json.load(f)
+DISPLAY = "'Bricolage Grotesque', " + SANS
+GABARIT = False  # True : police et captures sont remplacées par des marqueurs, remplis par serveur/api/img.js
 
 PAL = {
     "dark": dict(
@@ -42,96 +47,75 @@ PAL = {
 # ─────────────────────────────────────────── version anglaise du profil ──
 LANG = "fr"
 EN = {
-    "Ce que j'ai mis en ligne": "What I've shipped", "D'où je viens": "Where I come from",
-    "Comment je construis": "How I build", "Activité": "Activity", "Laisse ta trace": "Leave your mark",
-    "On en parle ?": "Let's talk?", "// en production": "// in production", "// sous le capot": "// under the hood",
-    "// du chantier au code": "// from site to code", "// données réelles": "// real data",
-    "// mur interactif": "// interactive wall", "// réponse rapide": "// quick reply",
-    "Je code, je pousse, c'est en ligne : chaque modification part en production en quelques minutes.":
-        "I code, I push, it's live: every change reaches production within minutes.",
-    "// peintre · développeur · fondateur": "// painter · developer · founder",
-    "Préparer le support": "Prep the surface", "Écrire le code": "Write the code",
-    "Livrer en production": "Ship to production",
-    "Peintre en bâtiment, je conçois, code": "Building painter: I design, code",
-    "et mets en ligne mes propres SaaS. Seul.": "and ship my own SaaS. Solo.",
-    "⎇ main": "⎇ main", "✓ 2 SaaS en production": "✓ 2 SaaS in production",
-    "◆ CAP Peinture · mention": "◆ Painting diploma · honours", "en ligne · 2 apps": "live · 2 apps",
-    "Apprenti peintre": "Apprentice painter", "Bâtipro en ligne": "Bâtipro goes live",
-    "MyWattUp en ligne": "MyWattUp goes live", "CAP Peinture": "Painting diploma",
-    "JUILLET 2026": "JULY 2026", "SEPT. 2026": "SEPT. 2026", "avec mention": "with honours", "obtenu": "earned",
-    "en alternance,": "work-study,", "sur les chantiers": "on real sites", "seul, du 1er fichier": "solo, from file one",
-    "au paiement Stripe": "to Stripe payments", "sommeil, sport,": "sleep, sport,", "nutrition": "nutrition",
-    "la suite…": "what's next…",
-    "CLIENT": "CLIENT", "HÉBERGEMENT": "HOSTING", "BACKEND": "BACKEND", "SERVICES": "SERVICES",
-    "Interface": "Interface", "Déploiement auto": "Auto deploy", "à chaque push": "on every push",
-    "Paiements, webhooks": "Payments, webhooks", "conseils générés": "generated advice",
-    "DE MON ÉDITEUR À LA PROD": "FROM MY EDITOR TO PROD",
-    "SAAS · BTP": "SAAS · CONSTRUCTION", "SAAS · SANTÉ": "SAAS · HEALTH", "en ligne": "live",
-    "Créer son entreprise du bâtiment,": "Start a construction business",
-    "sans se noyer dans la paperasse.": "without drowning in paperwork.",
-    "Test de qualification du projet": "Project eligibility test",
-    "Simulation du statut juridique": "Legal status simulator",
-    "Dossier INPI généré tout seul": "Company filing, auto-generated",
-    "Devis BTP conformes en PDF": "Compliant quotes as PDF",
-    "Le coach qui croise sommeil,": "The coach that blends sleep,", "sport et alimentation.": "training and food.",
-    "Score d'énergie + conseil IA du jour": "Energy score + daily AI tip",
-    "Repas selon objectif et allergies": "Meals for your goal & allergies",
-    "Scanner de produits (code-barres)": "Product barcode scanner",
-    "Offre gratuite et offre Pro": "Free plan and Pro plan", "IA": "AI", "Stripe · IA": "Stripe · AI",
-    "Préparer le support, soigner la finition.": "Prep the surface, perfect the finish.",
-    "— au chantier comme dans le code": "— on site as in code",
-    '"peintre & dev"': '"painter & dev"', '"CAP · mention"': '"diploma · honours"',
-    '"finition > vite"': '"finish > fast"', "  métier": "  job", "  diplôme": "  diploma",
-    "  en_prod": "  in_prod", "  devise": "  motto",
+    "Quatre SaaS en ligne": "Four SaaS, live", "Comment je construis": "How I build", "D'où je viens": "Where I come from",
+    "Activité": "Activity", "Laisse ta trace": "Leave your mark", "On en parle ?": "Let's talk?",
+    "Peintre en bâtiment et développeur.": "House painter and developer.",
+    "Je conçois, code et mets en ligne mes propres SaaS.": "I design, code and ship my own SaaS products.",
+    "en ligne": "live", "Ouvrir le site": "Open the site",
+    "Bâtiment": "Construction", "Sommeil, sport, nutrition": "Sleep, training, food", "Réseaux sociaux": "Social media",
+    "Permis de conduire": "Driving test",
+    "Créer son entreprise": "Start a construction", "du bâtiment et faire": "business and write", "des devis conformes.": "compliant quotes.",
+    "Un score d'énergie clair": "A clear energy score", "et un conseil concret,": "and one useful tip,", "chaque jour.": "every day.",
+    "Dépose tes vidéos,": "Drop your videos,", "elles se publient seules": "they post themselves", "toute la semaine.": "all week long.",
+    "S'entraîner autour de": "Practise around your", "son centre d'examen,": "driving test centre,", "avant le jour J.": "before the big day.",
+    "Devis": "Quote", "Réfection séjour": "Living room refit", "Préparation": "Surface prep", "Peinture, 2 couches": "Paint, 2 coats",
+    "Protection": "Protection", "TVA 10 %": "VAT 10%", "Conforme": "Compliant",
+    "Lu": "Mo", "Ma": "Tu", "Me": "We", "Je": "Th", "Ve": "Fr", "Di": "Su",
+    "Sommeil": "Sleep", "Sport": "Training", "Repas": "Food",
+    "Code": "Code", "Données": "Data", "Hébergement": "Hosting", "Paiement": "Payments", "IA": "AI",
+    "Même méthode partout : chaque modification poussée sur GitHub part en ligne toute seule.":
+        "Same method everywhere: every change pushed to GitHub goes live on its own.",
+    "2024 à 2026": "2024 to 2026", "Juillet 2026": "July 2026", "Septembre 2026": "September 2026", "Décembre 2026": "December 2026",
+    "Apprenti peintre": "Apprentice", "en alternance, sur chantier": "house painting, on site",
+    "CAP Peinture": "Painting diploma", "obtenu avec mention": "earned with honours", "mon premier SaaS en ligne": "my first live SaaS",
+    "sommeil, sport, nutrition": "sleep, training, food", "la publication automatique": "automatic posting",
+    "la préparation au permis": "driving test practice",
+    "Préparer le support,": "Prep the surface,", "soigner la finition.": "perfect the finish.",
     # descriptions (lecteurs d'écran)
-    "Osman — peintre en bâtiment, développeur et fondateur de deux SaaS en production. Du chantier au code.":
-        "Osman — building painter, developer and founder of two SaaS in production. From the site to the code.",
-    "Comment je construis mes SaaS : interface en JavaScript/TypeScript, hébergée sur Vercel, backend Supabase (Auth, Postgres, Edge Functions), paiements Stripe et IA ; chaque git push part en production.":
-        "How I build my SaaS: JavaScript/TypeScript front end hosted on Vercel, Supabase back end (Auth, Postgres, Edge Functions), Stripe payments and AI; every git push goes to production.",
-    "Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, MyWattUp en ligne en septembre 2026.":
-        "Path: apprentice painter in work-study 2024–2026, painting diploma with honours in 2026, Bâtipro live in July 2026, MyWattUp live in September 2026.",
+    "Osman, peintre en bâtiment et développeur. Quatre SaaS en ligne : Bâtipro, MyWattUp, PostPilot et Passe au Vert.":
+        "Osman, house painter and developer. Four live SaaS products: Bâtipro, MyWattUp, PostPilot and Passe au Vert.",
+    "Les outils de chaque SaaS. Bâtipro : React, TypeScript, Supabase, Vercel, Stripe. MyWattUp : JavaScript, Supabase, Vercel, Whop, Groq. "
+    "PostPilot : Node.js, Supabase, Railway, Whop, Groq. Passe au Vert : Next.js, React, Supabase, Vercel, Whop, Groq.":
+        "The tools behind each SaaS. Bâtipro: React, TypeScript, Supabase, Vercel, Stripe. MyWattUp: JavaScript, Supabase, Vercel, Whop, Groq. "
+        "PostPilot: Node.js, Supabase, Railway, Whop, Groq. Passe au Vert: Next.js, React, Supabase, Vercel, Whop, Groq.",
+    "Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, "
+    "MyWattUp en septembre 2026, PostPilot et Passe au Vert en décembre 2026.":
+        "Path: apprentice painter in work-study from 2024 to 2026, painting diploma with honours in 2026, Bâtipro live in July 2026, "
+        "MyWattUp in September 2026, PostPilot and Passe au Vert in December 2026.",
     "Ça claque": "Fire", "Impressionnant": "Mind-blown", "Inspirant": "Inspiring", "Beau boulot": "Nice work",
-    "Préparer le support, soigner la finition — au chantier comme dans le code.":
-        "Prep the surface, perfect the finish — on site as in code.",
+    "Préparer le support, soigner la finition : au chantier comme dans le code.":
+        "Prep the surface, perfect the finish: on site as in code.",
 }
 
 
 def tr(s):
-    if LANG != "en":
-        return s
-    if s in EN:
-        return EN[s]
-    if s.startswith(("Bâtipro — ", "MyWattUp — ")):  # description des cartes projet
-        return s
-    return s
+    return EN.get(s, s) if LANG == "en" else s
 
 
 REDUCED = "@media (prefers-reduced-motion: reduce){*{animation:none!important}.rm{display:none}}"
 
 
+def largeur(s, size):
+    """Largeur d'un texte en police de titre (avances relevées dans police.json)."""
+    return sum(POLICE["avances"].get(c, .55) for c in s) * size
+
+
 def svg(w, h, label, body, style="", defs=""):
     label = tr(label)
+    if "Bricolage" in body:
+        donnees = "__POLICE__" if GABARIT else POLICE["woff2"]
+        style = (f"@font-face{{font-family:'Bricolage Grotesque';font-weight:800;"
+                 f"src:url(data:font/woff2;base64,{donnees}) format('woff2')}}" + style)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
             f'width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(label)}">\n'
             f'<title>{esc(label)}</title>\n<defs>{defs}</defs>\n<style>{style}{REDUCED}</style>\n{body}\n</svg>\n')
 
 
-def card_bg(p, w, h, glow_at=("80%", "40%")):
-    """Fond commun : carte arrondie, quadrillage de plan qui s'efface, halo orange."""
-    defs = f"""
-  <pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="{p['grid']}"/></pattern>
-  <radialGradient id="fd" cx="{glow_at[0]}" cy="{glow_at[1]}" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <mask id="m"><rect width="{w}" height="{h}" fill="url(#fd)"/></mask>
-  <radialGradient id="gl" cx="{glow_at[0]}" cy="{glow_at[1]}" r="50%"><stop offset="0" stop-color="{p['orange']}" stop-opacity="{p['glow']}"/><stop offset="1" stop-color="{p['orange']}" stop-opacity="0"/></radialGradient>
-  <clipPath id="card"><rect width="{w}" height="{h}" rx="22"/></clipPath>"""
-    body = f"""
-<g clip-path="url(#card)">
-  <rect width="{w}" height="{h}" fill="{p['bg']}"/>
-  <rect width="{w}" height="{h}" fill="url(#g)" mask="url(#m)"/>
-  <rect width="{w}" height="{h}" fill="url(#gl)"/>
-</g>
-<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="21.5" fill="none" stroke="{p['line']}"/>"""
-    return defs, body
+def card_bg(p, w, h, glow_at=None):
+    """Fond commun : un pan de mur uni, sans décor."""
+    defs = f'<clipPath id="card"><rect width="{w}" height="{h}" rx="28"/></clipPath>'
+    return defs, (f'<rect width="{w}" height="{h}" rx="28" fill="{p["bg"]}"/>'
+                  f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="27.5" fill="none" stroke="{p["line"]}"/>')
 
 
 BASE_CSS = """
@@ -144,534 +128,387 @@ BASE_CSS = """
 
 def t(x, y, s, size, fill, weight=400, font=SANS, anchor="start", extra=""):
     s = tr(s)
+    if weight == 800 and font == SANS:
+        font = DISPLAY
     a = f' text-anchor="{anchor}"' if anchor != "start" else ""
     return (f'<text x="{x}" y="{y}" font-family="{font}" font-size="{size}" font-weight="{weight}" '
             f'fill="{fill}"{a}{extra}>{esc(s)}</text>')
 
 
+def pct(sec, cycle):
+    return f"{min(max(sec / cycle * 100, 0), 100):.2f}%"
+
+
+# ───────────────────────────────────────────── le geste : une couche au rouleau ──
+def couche(p, W, haut, n, C, debut, passe, fin):
+    """Peint un pan de mur en n passes de rouleau, puis le recouvre pour boucler.
+
+    Renvoie (defs, css, peinture, recouvrement, rouleau). Le clip « couche » suit exactement
+    le bord du rouleau. Au repos (animations coupées) le mur est peint.
+    """
+    bh, M, pause = haut / n, 110, .12
+    ease = "cubic-bezier(.45,0,.25,1)"
+    bandes, caches, css, etapes = [], [], [], []
+    for k in range(n):
+        s0 = debut + k * (passe + pause)
+        droite = k % 2 == 1                  # aller, retour, aller…
+        x0, x1 = (W + M, -M) if droite else (-M, W + M)
+        bandes.append(f'<rect class="bd bd{k}" x="{-M}" y="{k * bh:.1f}" width="{W + 2 * M}" height="{bh + .6:.1f}"/>')
+        caches.append(f'<rect class="rc rc{k} rm" x="0" y="{k * bh:.1f}" width="{W}" height="{bh + .6:.1f}" fill="{p["bg"]}"/>')
+        css.append(f".bd{k}{{transform-origin:{'right' if droite else 'left'};animation:bd{k} {C}s infinite}}"
+                   f"@keyframes bd{k}{{0%,{pct(s0, C)}{{transform:scaleX(0);animation-timing-function:{ease}}}{pct(s0 + passe, C)},100%{{transform:none}}}}")
+        r0 = fin + k * .14
+        css.append(f".rc{k}{{animation:rc{k} {C}s infinite}}"
+                   f"@keyframes rc{k}{{0%,{pct(r0, C)}{{transform:scaleX(0);animation-timing-function:{ease}}}{pct(r0 + .7, C)},100%{{transform:none}}}}")
+        etapes.append(f"{'0%,' if k == 0 else ''}{pct(s0, C)}{{transform:translate({x0}px,{k * bh:.1f}px);animation-timing-function:{ease}}}")
+        etapes.append(f"{pct(s0 + passe, C)}{'' if k < n - 1 else ',100%'}{{transform:translate({x1}px,{k * bh:.1f}px)}}")
+    css.append(f".bd,.rc{{transform-box:fill-box}}.rc{{transform-origin:left}}.rl{{animation:rl {C}s infinite}}@keyframes rl{{{''.join(etapes)}}}")
+    h = bh + 10
+    rouleau = f"""<g clip-path="url(#card)" class="rm"><g class="rl">
+  <path d="M0 {h - 8:.0f}v26h54v34" fill="none" stroke="{p['muted']}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="43" y="{h + 46:.0f}" width="22" height="104" rx="11" fill="{p['text']}"/>
+  <rect x="-25" y="-5" width="50" height="{h:.0f}" rx="13" fill="{p['orange']}"/>
+  <rect x="-25" y="-5" width="50" height="{h:.0f}" rx="13" fill="#000" fill-opacity=".2"/>
+  <rect x="-15" y="5" width="9" height="{h - 20:.0f}" rx="4.5" fill="#fff" fill-opacity=".28"/>
+</g></g>"""
+    joints = "".join(f'<rect class="jt" x="0" y="{k * bh - 5:.1f}" width="{W}" height="10" fill="#000"/>' for k in range(1, n))
+    css.append(f".jt{{fill-opacity:0;animation:jt {C}s infinite}}@keyframes jt{{0%,{pct(debut + passe, C)}{{fill-opacity:.12}}{pct(debut + n * (passe + pause) + 1.6, C)},100%{{fill-opacity:0}}}}")
+    peinture = (f'<g clip-path="url(#card)"><g clip-path="url(#couche)"><rect width="{W}" height="{haut}" fill="{p["orange"]}"/>{joints}</g></g>')
+    return f'<clipPath id="couche">{"".join(bandes)}</clipPath>', "".join(css), peinture, f'<g clip-path="url(#card)">{"".join(caches)}</g>', rouleau
+
+
 # ─────────────────────────────────────────────────────────────── bannière ──
-CODE = [
-    [("kw", "export const "), ("prop", "osman"), ("pun", " = {")],
-    [("prop", "  métier"), ("pun", ": "), ("str", '"peintre & dev"'), ("pun", ",")],
-    [("prop", "  diplôme"), ("pun", ": "), ("str", '"CAP · mention"'), ("pun", ",")],
-    [("prop", "  en_prod"), ("pun", ": ["), ("str", '"Bâtipro"'), ("pun", ", ")],
-    [("pun", "            "), ("str", '"MyWattUp"'), ("pun", "],")],
-    [("prop", "  stack"), ("pun", ": "), ("str", '"TS · Supabase"'), ("pun", ",")],
-    [("prop", "  devise"), ("pun", ": "), ("str", '"finition > vite"'), ("pun", ",")],
-    [("pun", "} "), ("kw", "satisfies "), ("typ", "Artisan"), ("pun", ";")],
-]
-
-
 def hero(mode):
+    """OSMAN posé au ruban de masquage, peint au rouleau, puis le ruban se décolle lettre par lettre."""
     p = PAL[mode]
-    W, H = 1200, 540
-    defs, bg = card_bg(p, W, H, ("82%", "38%"))
-
-    # --- éditeur de code qui se tape tout seul ---
-    ex, ey, ew, eh = 668, 52, 480, 400
-    fs, lh, cw = 19, 31, 11.45          # taille, interligne, largeur d'un caractère mono
-    gx = ex + 52                        # début du code (après les numéros de ligne)
-    y0 = ey + 92
-    C = 16.0                            # durée d'un cycle complet (s)
-
-    def pc(sec):
-        return f"{min(max(sec / C * 100, 0), 100):.2f}%"
-
-    lines, covers, kf = [], [], []
-    delay = 0.9
-    N = len(CODE)
-    for i, toks in enumerate(CODE):
-        y = y0 + i * lh
-        spans = "".join(f'<tspan fill="{p[k]}">{esc(tr(s))}</tspan>' for k, s in toks)
-        n = sum(len(tr(s)) for _, s in toks)
-        dur = max(n * 0.026, 0.2)
-        lines.append(t(ex + 34, y, str(i + 1), fs - 3, p["faint"], font=MONO, anchor="end"))
-        lines.append(f'<text x="{gx}" y="{y}" font-family="{MONO}" font-size="{fs}" xml:space="preserve">{spans}</text>')
-        dist = n * cw + 14
-        s0, s1 = delay, delay + dur
-        e0 = C * .9 + (N - 1 - i) * .09     # effacement de bas en haut, façon retour arrière
-        covers.append(
-            f'<g class="rm" style="animation:ty{i} {C}s linear infinite">'
-            f'<rect x="{gx - 2}" y="{y - 22}" width="{ew - (gx - ex) + 2}" height="{lh}" fill="{p["panel"]}"/>'
-            f'<rect style="animation:cu{i} {C}s linear infinite" x="{gx - 1}" y="{y - 19}" width="2.5" height="24" fill="{p["orange"]}" opacity="0"/></g>')
-        kf.append(f"@keyframes ty{i}{{0%,{pc(s0)}{{transform:translateX(0);animation-timing-function:steps({n},end)}}"
-                  f"{pc(s1)},{pc(e0)}{{transform:translateX({dist:.0f}px);animation-timing-function:ease-in}}"
-                  f"{pc(e0 + .3)},100%{{transform:translateX(0)}}}}")
-        kf.append(f"@keyframes cu{i}{{0%,{pc(s0 - .01)}{{opacity:0}}{pc(s0)},{pc(s1)}{{opacity:1}}{pc(s1 + .01)},100%{{opacity:0}}}}")
-        delay += dur + 0.08
-    type_end = delay
-    last_y = y0 + (len(CODE) - 1) * lh
-    last_n = sum(len(tr(s)) for _, s in CODE[-1])
-    hold_end = C * .9
-    cursor = (f'<g class="rm" style="animation:hold {C}s linear infinite" opacity="0"><rect style="animation:blink 1.1s steps(1) infinite" '
-              f'x="{gx + last_n * cw + 3:.0f}" y="{last_y - 19}" width="2.5" height="24" fill="{p["orange"]}"/></g>')
-    kf.append(f"@keyframes hold{{0%,{pc(type_end - .01)}{{opacity:0}}{pc(type_end)},{pc(hold_end)}{{opacity:1}}{pc(hold_end + .01)},100%{{opacity:0}}}}")
-    for nm, st in (("tm", type_end + .2), ("ok", type_end + .9)):
-        kf.append(f"@keyframes {nm}{{0%,{pc(st)}{{opacity:0;transform:translateY(8px)}}{pc(st + .5)},{pc(C * .89)}{{opacity:1;transform:none}}"
-                  f"{pc(C * .91)},100%{{opacity:0;transform:none}}}}")
-    term_y = ey + eh - 44
-    term = f"""
-  <g class="lp" style="animation:tm {C}s infinite">
-    <rect x="{ex}" y="{term_y - 4}" width="{ew}" height="1" fill="{p['line']}"/>
-    {t(ex + 22, term_y + 28, "$ git push", 18, p['muted'], font=MONO)}
-    <g class="lp" style="animation:ok {C}s infinite">
-      <circle cx="{ex + 168}" cy="{term_y + 22}" r="9" fill="{p['green']}"/>
-      <path d="M{ex + 163.5} {term_y + 22.5}l3 3 6-6.5" fill="none" stroke="{p['panel']}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      {t(ex + 186, term_y + 28, "en ligne · 2 apps", 18, p['green'], 600, MONO)}
-    </g>
-  </g>"""
-    editor = f"""
-<g class="up" style="animation-delay:.5s">
-  <rect x="{ex}" y="{ey}" width="{ew}" height="{eh}" rx="16" fill="{p['panel']}" stroke="{p['line']}"/>
-  <path d="M{ex} {ey + 16}a16 16 0 0 1 16-16h{ew - 32}a16 16 0 0 1 16 16v28H{ex}z" fill="{p['panel2']}"/>
-  <rect x="{ex}" y="{ey + 44}" width="{ew}" height="1" fill="{p['line']}"/>
-  <circle cx="{ex + 24}" cy="{ey + 22}" r="6" fill="#FF5F57"/><circle cx="{ex + 44}" cy="{ey + 22}" r="6" fill="#FEBC2E"/><circle cx="{ex + 64}" cy="{ey + 22}" r="6" fill="#28C840"/>
-  <rect x="{ex + 90}" y="{ey + 8}" width="206" height="37" rx="8" fill="{p['panel']}"/>
-  <rect x="{ex + 90}" y="{ey + 42}" width="206" height="3" fill="{p['panel']}"/>
-  <rect x="{ex + 90}" y="{ey + 8}" width="206" height="2" rx="1" fill="{p['orange']}"/>
-  {t(ex + 108, ey + 32, "TS", 13, p['blue'], 800, MONO)}
-  {t(ex + 134, ey + 32, "osman.config.ts", 15, p['text'], 400, MONO)}
-  {''.join(lines)}
-  <g clip-path="url(#ed)">{''.join(covers)}</g>
-  {cursor}
-  {term}
-</g>"""
-
-    # --- nom peint au rouleau ---
-    nx, ny = 64, 226
-    name_w = 368
-    roll = f"""
-<clipPath id="paint"><rect class="reveal" x="{nx - 8}" y="{ny - 110}" width="{name_w + 30}" height="160"/></clipPath>
-<g clip-path="url(#paint)"><g class="nm">
-  <path d="M{nx - 4} {ny + 18}c60-5 140 4 200-1s110 3 {name_w - 196} -1v14c-70 4-130-3-200 1s-140-4-{name_w - 4} 0z" fill="{p['orange']}"/>
-  {t(nx - 4, ny, "Osman", 112, p['text'], 800, extra=' letter-spacing="-3"')}
-</g></g>
-<g class="roller rm">
-  <g transform="translate({nx - 8} 0)">
-    <path d="M18 {ny - 92}V{ny - 112}H62V{ny - 150}" fill="none" stroke="{p['muted']}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="53" y="{ny - 196}" width="18" height="50" rx="8" fill="{p['text']}"/>
-    <rect x="0" y="{ny - 92}" width="34" height="132" rx="10" fill="{p['orange']}"/>
-    <path d="M8 {ny - 80}V{ny + 28}M17 {ny - 84}V{ny + 32}M26 {ny - 80}V{ny + 28}" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
-  </g>
-</g>"""
-    taglines = ["Préparer le support", "Écrire le code", "Livrer en production"]
-    tag = "".join(
-        f'<g class="cyc" style="animation-delay:{1.6 + i * 4}s"><text x="{nx}" y="{ny + 84}" font-family="{SANS}" font-size="42" '
-        f'font-weight="800" fill="{p["text"]}" letter-spacing="-.5">{esc(tr(s))}<tspan fill="{p["orange"]}">.</tspan></text></g>'
-        for i, s in enumerate(taglines))
-    left = f"""
-<g class="up" style="animation-delay:.1s">{t(nx, 104, "// peintre · développeur · fondateur", 19, p['orange'], 400, MONO)}</g>
-{roll}
-<g class="stat0">{t(nx, ny + 84, "Préparer le support", 42, p['text'], 800).replace('</text>', f'<tspan fill="{p["orange"]}">.</tspan></text>')}</g>
-{tag}
-<g class="up" style="animation-delay:1.3s">
-  {t(nx, ny + 140, "Peintre en bâtiment, je conçois, code", 25, p['muted'])}
-  {t(nx, ny + 174, "et mets en ligne mes propres SaaS. Seul.", 25, p['muted'])}
-</g>"""
-
-    # --- barre d'état façon éditeur ---
-    sy = H - 52
-    items_l = [("⎇ main", p['muted']), ("✓ 2 SaaS en production", p['green']), ("◆ CAP Peinture · mention", p['muted'])]
-    items_r = [("France", p['muted']), ("UTF-8", p['faint']), ("TypeScript", p['blue'])]
-    sx, parts = 24, []
-    for s, c in items_l:
-        parts.append(t(sx, sy + 33, s, 18, c, 600 if c == p['green'] else 400, MONO))
-        sx += len(tr(s)) * 11 + 34
-    rx = W - 24
-    for s, c in items_r:
-        parts.append(t(rx, sy + 33, s, 18, c, 400, MONO, anchor="end"))
-        rx -= len(tr(s)) * 11 + 30
-    status = f"""
-<g clip-path="url(#card)">
-  <rect x="0" y="{sy}" width="{W}" height="52" fill="{p['bar']}"/>
-  <rect x="0" y="{sy}" width="{W}" height="1" fill="{p['line']}"/>
-  <rect x="0" y="{sy}" width="6" height="52" fill="{p['orange']}"/>
+    W, H, FH, C = 1200, 560, 372, 16.0
+    defs, bg = card_bg(p, W, H)
+    cdefs, css, peinture, cache, rouleau = couche(p, W, FH, 3, C, .45, .8, 14.1)
+    defs += cdefs
+    mot, serre = "OSMAN", -6
+    taille = (1086 - serre * 4) / largeur(mot, 1)
+    base = FH / 2 + .33 * taille              # hauteur des capitales : 0,66 em
+    x = (W - 1086) / 2
+    nettes, ruban, kf = [], [], []
+    for i, c in enumerate(mot):
+        lw = largeur(c, taille)
+        cx, cy = x + lw / 2, FH / 2
+        def lettre(fill, extra=""):
+            return (f'<text x="{x:.1f}" y="{base:.1f}" font-family="{DISPLAY}" font-size="{taille:.1f}" font-weight="800" '
+                    f'fill="{fill}"{extra}>{c}</text>')
+        nettes.append(lettre(p["bg"]))
+        # le pli monte de cy+D à cy-D dans un repère incliné ; la partie décollée est la lettre en miroir
+        D, a = 190, -17 + (i % 2) * 5
+        s0 = 3.55 + i * .24
+        s1 = s0 + 1.05
+        defs += f'<clipPath id="k{i}"><rect class="k{i}" x="{cx - 420:.0f}" y="{cy - 1400:.0f}" width="840" height="{1400 + D}"/></clipPath>'
+        redresse = f'<g transform="rotate({-a} {cx:.1f} {cy:.1f})">'
+        ruban.append(f"""<g class="tp tp{i}"><g transform="rotate({a} {cx:.1f} {cy:.1f})">
+  <g clip-path="url(#k{i})">{redresse}{lettre(p['line'])}<g clip-path="url(#couche)">{lettre(p['orange'])}{lettre('#000', ' fill-opacity=".17"')}</g></g></g>
+  <g clip-path="url(#k{i})"><g class="pl{i}">{redresse}{lettre(p['muted'])}</g></g></g>
+</g></g>""")
+        ease = "cubic-bezier(.5,0,.35,1)"
+        kf.append(f".k{i}{{animation:k{i} {C}s infinite}}@keyframes k{i}{{0%,{pct(s0, C)}{{transform:none;animation-timing-function:{ease}}}{pct(s1, C)},100%{{transform:translateY({-2 * D}px)}}}}"
+                  f".pl{i}{{animation:pl{i} {C}s infinite}}@keyframes pl{i}{{0%,{pct(s0, C)}{{transform:translateY({2 * (cy + D):.1f}px) scaleY(-1);animation-timing-function:{ease}}}{pct(s1, C)},100%{{transform:translateY({2 * (cy - D):.1f}px) scaleY(-1)}}}}"
+                  f".tp{i}{{animation:tp{i} {C}s infinite}}@keyframes tp{i}{{0%,{pct(s1 - .4, C)}{{opacity:1}}{pct(s1, C)},{pct(s1 + .1, C)}{{opacity:0}}100%{{opacity:0}}}}")
+        x += lw + serre
+    # le ruban neuf réapparaît sur le mur recouvert, juste avant la boucle
+    x = (W - 1086) / 2
+    neuf = []
+    for c in mot:
+        neuf.append(f'<text x="{x:.1f}" y="{base:.1f}" font-family="{DISPLAY}" font-size="{taille:.1f}" font-weight="800" fill="{p["line"]}">{c}</text>')
+        x += largeur(c, taille) + serre
+    kf.append(f".nf{{opacity:0;animation:nf {C}s infinite}}@keyframes nf{{0%,{pct(15.2, C)}{{opacity:0}}{pct(15.8, C)},100%{{opacity:1}}}}")
+    bas = f"""
+<g class="up" style="animation-delay:.2s">
+  {t(57, FH + 88, "Peintre en bâtiment et développeur.", 46, p['text'], 800, extra=' letter-spacing="-.6"')}
+  {t(58, FH + 136, "Je conçois, code et mets en ligne mes propres SaaS.", 28, p['muted'])}
 </g>
-<g class="up" style="animation-delay:.3s">{''.join(parts)}</g>"""
-
-    style = BASE_CSS + f"""
-@keyframes blink{{0%{{opacity:1}}50%{{opacity:0}}}}
-.reveal{{transform-box:fill-box;transform-origin:left;animation:reveal {C}s infinite}}
-@keyframes reveal{{0%,{pc(.35)}{{transform:scaleX(0);animation-timing-function:cubic-bezier(.65,0,.35,1)}}{pc(1.65)},100%{{transform:scaleX(1)}}}}
-.nm{{animation:nm {C}s infinite}}
-@keyframes nm{{0%,{pc(C * .9)}{{opacity:1}}{pc(C * .96)},100%{{opacity:0}}}}
-.roller{{animation:roll {C}s infinite}}
-@keyframes roll{{0%{{opacity:0;transform:translate(0,0)}}{pc(.3)}{{opacity:1;transform:translate(0,0);animation-timing-function:cubic-bezier(.65,0,.35,1)}}{pc(1.65)}{{opacity:1;transform:translate({name_w + 14}px,0);animation-timing-function:ease-in}}{pc(2.1)},100%{{opacity:0;transform:translate({name_w + 14}px,-30px)}}}}
-.lp{{opacity:0}}
-.scan{{animation:scan 7s linear infinite}}
-@keyframes scan{{from{{transform:translateY(-10px)}}to{{transform:translateY({H}px)}}}}
-.cyc{{opacity:0;animation:cyc 12s cubic-bezier(.4,0,.2,1) infinite}}
-@keyframes cyc{{0%{{opacity:0;transform:translateY(16px)}}4%,30%{{opacity:1;transform:none}}34%,100%{{opacity:0;transform:translateY(-16px)}}}}
-.stat0{{opacity:0}}
-@media (prefers-reduced-motion: reduce){{.stat0,.lp{{opacity:1}}.cyc{{display:none}}}}
-"""
-    style += "\n".join(kf)
-    defs += f'<linearGradient id="sc" x1="0" x2="1"><stop offset="0" stop-color="{p["orange"]}" stop-opacity="0"/><stop offset=".75" stop-color="{p["orange"]}" stop-opacity=".5"/><stop offset="1" stop-color="{p["orange"]}" stop-opacity="0"/></linearGradient>'
-    scan = f'<g clip-path="url(#card)"><rect class="scan rm" x="0" y="0" width="{W}" height="1.5" fill="url(#sc)"/></g>'
-    defs += f'<clipPath id="ed"><rect x="{ex}" y="{ey}" width="{ew}" height="{eh}" rx="16"/></clipPath>'
-    return svg(W, H, "Osman — peintre en bâtiment, développeur et fondateur de deux SaaS en production. Du chantier au code.",
-               bg + scan + left + editor + status, style, defs)
+<g class="up" style="animation-delay:.35s">
+  {t(998, FH + 134, "4", 128, p['orange'], 800, anchor="end")}
+  {t(1016, FH + 92, "SaaS", 32, p['text'], 800)}
+  {t(1016, FH + 130, "en ligne", 32, p['text'], 800)}
+</g>"""
+    style = BASE_CSS + css + "".join(kf) + ".tp{opacity:0}@media (prefers-reduced-motion:reduce){.nf{display:none}}"
+    corps = (bg + peinture + f'<g clip-path="url(#couche)">{"".join(nettes)}</g>' + f'<g clip-path="url(#card)">{"".join(ruban)}</g>'
+             + cache + f'<g class="nf">{"".join(neuf)}</g>' + rouleau + bas)
+    return svg(W, H, "Osman, peintre en bâtiment et développeur. Quatre SaaS en ligne : Bâtipro, MyWattUp, PostPilot et Passe au Vert.",
+               corps, style, defs)
 
 
 # ──────────────────────────────────────────────────────── titres de section ──
-def titre(mode, num, title, comment):
+def titre(mode, title):
+    """Un titre et sa plinthe, repeinte en boucle."""
     p = PAL[mode]
-    W, H = 1200, 104
-    uw = min(len(tr(title)) * 10, 230)
+    W, H = 1200, 136
     body = f"""
-<g class="in">
-  <rect class="bx" x="2" y="26" width="58" height="38" rx="10" fill="{p['orange']}" fill-opacity="0" stroke="{p['orange']}" stroke-width="2"/>
-  {t(31, 52, num, 19, p['orange'], 700, MONO, "middle")}
-  {t(80, 60, title, 42, p['text'], 800, extra=' letter-spacing="-.6"')}
-</g>
-<path class="u" pathLength="100" d="M82 80c70-6 150 3 {uw}-3" fill="none" stroke="{p['orange']}" stroke-width="6" stroke-linecap="round"/>
-<rect class="l" x="0" y="{H - 2}" width="{W}" height="1.5" fill="{p['line']}"/>
-<g class="in" style="animation-delay:.3s">{t(W - 2, 52, comment, 19, p['faint'], 400, MONO, "end")}</g>"""
-    style = """
-.in{animation:in .7s cubic-bezier(.2,.8,.2,1) both}
-@keyframes in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
-.u{stroke-dasharray:100 100;animation:u 9s .3s cubic-bezier(.6,0,.2,1) infinite both}
-@keyframes u{0%{stroke-dashoffset:100}10%,80%{stroke-dashoffset:0}92%,100%{stroke-dashoffset:-100}}
-.bx{animation:bx 9s .3s ease-in-out infinite}
-@keyframes bx{0%,8%,100%{fill-opacity:0}4%{fill-opacity:.25}}
-.l{transform-box:fill-box;transform-origin:left;animation:l 1.2s .2s cubic-bezier(.6,0,.2,1) both}
-@keyframes l{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-"""
-    return svg(W, H, title, body, style)
+<g class="up">{t(2, 78, title, 64, p['text'], 800, extra=' letter-spacing="-1.2"')}</g>
+<rect y="118" width="{W}" height="6" rx="3" fill="{p['line']}"/>
+<g clip-path="url(#pl)"><rect class="u" y="118" width="{W}" height="6" fill="{p['orange']}"/></g>"""
+    style = BASE_CSS + f""".u{{animation:u 11s .2s infinite both}}
+@keyframes u{{0%{{transform:translateX(-{W}px);animation-timing-function:cubic-bezier(.6,0,.15,1)}}16%,82%{{transform:none;animation-timing-function:cubic-bezier(.6,0,.15,1)}}100%{{transform:translateX({W}px)}}}}"""
+    return svg(W, H, title, body, style, f'<clipPath id="pl"><rect y="118" width="{W}" height="6" rx="3"/></clipPath>')
 
 
 # ───────────────────────────────────────────────────────────── cartes projet ──
-def capture(path):
-    try:
-        from PIL import Image
-        im = Image.open(path).convert("RGB")
-        im = im.resize((960, 600), Image.LANCZOS)
-        buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=82, optimize=True, progressive=True)
-        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
-    except ImportError:
-        return "data:image/png;base64," + base64.b64encode(open(path, "rb").read()).decode()
-
-
-GABARIT = False  # True : les captures sont remplacées par « __CAPTURE:<fichier>__ », insérées par le serveur
-
-
-def image_brute(path, largeur):
-    """Image déjà optimisée (JPEG des captures) : intégrée telle quelle, renvoie (data-uri, hauteur à cette largeur)."""
+def image_brute(path, large):
+    """Capture déjà optimisée : intégrée telle quelle, renvoie (data-uri, hauteur à cette largeur)."""
     data = open(path, "rb").read()
-    try:
-        from PIL import Image
-        w, h = Image.open(io.BytesIO(data)).size
-    except ImportError:
-        w, h = 1, 1
+    w, h = taille_jpeg(data)
     if GABARIT:
-        return f"__CAPTURE:{os.path.basename(path)}__", largeur * h / w
-    return "data:image/jpeg;base64," + base64.b64encode(data).decode(), largeur * h / w
+        return f"__CAPTURE:{os.path.basename(path)}__", large * h / w
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode(), large * h / w
 
 
+def taille_jpeg(data):
+    i = 2
+    while i < len(data):
+        marque, longueur = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+        if marque in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + longueur
+    raise ValueError("JPEG illisible")
+
+
+# Un SaaS = une teinte du nuancier, prise dans sa propre identité. Elle ne dépend pas du thème choisi.
 PROJETS = {
-    "batipro": dict(
-        nom="Bâtipro", tag="SAAS · BTP", url="batipro-ten.vercel.app", img="batipro.png",
-        pitch=["Créer son entreprise du bâtiment,", "sans se noyer dans la paperasse."],
-        feats=["Test de qualification du projet", "Simulation du statut juridique",
-               "Dossier INPI généré tout seul", "Devis BTP conformes en PDF"],
-        stack=["JavaScript", "Supabase", "Stripe", "Vercel"],
-    ),
-    "mywattup": dict(
-        nom="MyWattUp", tag="SAAS · SANTÉ", url="mywattup.app", img="mywattup.png",
-        pitch=["Le coach qui croise sommeil,", "sport et alimentation."],
-        feats=["Score d'énergie + conseil IA du jour", "Repas selon objectif et allergies",
-               "Scanner de produits (code-barres)", "Offre gratuite et offre Pro"],
-        stack=["JavaScript", "Supabase", "IA", "PWA"],
-    ),
+    "batipro": dict(nom="Bâtipro", secteur="Bâtiment", fond="#2B55E0", encre="#FFFFFF", doux="#DCE4FF", vif="#FFFFFF", sur="#1C3CAB",
+                    pitch=["Créer son entreprise", "du bâtiment et faire", "des devis conformes."]),
+    "mywattup": dict(nom="MyWattUp", secteur="Sommeil, sport, nutrition", fond="#D4FF3F", encre="#0E1410", doux="#37431A", vif="#0E1410", sur="#D4FF3F",
+                     pitch=["Un score d'énergie clair", "et un conseil concret,", "chaque jour."]),
+    "postpilot": dict(nom="PostPilot", secteur="Réseaux sociaux", fond="#24187A", encre="#F6F4FF", doux="#C9C3F5", vif="#D4FF3F", sur="#17104F", puce="#6C59F2",
+                      pitch=["Dépose tes vidéos,", "elles se publient seules", "toute la semaine."]),
+    "passeauvert": dict(nom="Passe au Vert", secteur="Permis de conduire", fond="#0A7748", encre="#FFFFFF", doux="#D3EFE1", vif="#F5C400", sur="#14181F",
+                        pitch=["S'entraîner autour de", "son centre d'examen,", "avant le jour J."]),
 }
 
 
-def projet(mode, key, flip=False):
-    p = PAL[mode]
+def scene_batipro(d):
+    """Un devis qui se remplit ligne par ligne, le total suit, puis le tampon tombe."""
+    C = 11.0
+    lignes = [("Préparation", "540,00 €", "540,00 €"), ("Peinture, 2 couches", "1 237,50 €", "1 777,50 €"),
+              ("Protection", "180,00 €", "1 957,50 €"), ("TVA 10 %", "195,75 €", "2 153,25 €")]
+    css, corps, totaux, defs = [], [], [], ""
+    for i, (nom, prix, total) in enumerate(lignes):
+        y, s = 156 + i * 46, .7 + i * .75
+        defs += f'<clipPath id="q{i}"><rect class="q q{i}" x="28" y="{y - 26}" width="304" height="36"/></clipPath>'
+        css.append(f".q{i}{{animation:q{i} {C}s infinite}}@keyframes q{i}{{0%,{pct(s, C)}{{transform:scaleX(0);animation-timing-function:cubic-bezier(.5,0,.2,1)}}{pct(s + .6, C)},{pct(10.2, C)}{{transform:none}}{pct(10.7, C)},100%{{transform:scaleX(0)}}}}")
+        corps.append(f'<g clip-path="url(#q{i})">{t(28, y, nom, 21, "#3A4660")}{t(332, y, prix, 21, "#0B1330", 600, anchor="end")}</g>'
+                     f'<rect x="28" y="{y + 14}" width="304" height="1" fill="#E3E8F2"/>')
+        fin = 10.2 if i == 3 else s + .75 + .3
+        der = i == 3
+        css.append(f".n{i}{{opacity:{1 if der else 0};animation:n{i} {C}s infinite}}@keyframes n{i}{{0%,{pct(s + .29, C)}{{opacity:0;transform:translateY(16px)}}{pct(s + .5, C)},{pct(fin, C)}{{opacity:1;transform:none}}{pct(fin + .2, C)},100%{{opacity:0;transform:translateY(-16px)}}}}")
+        totaux.append(f'<g class="n{i}">{t(332, 390, total, 40, "#0B1330", 800, anchor="end")}</g>')
+    css.append(f".q{{transform-box:fill-box;transform-origin:left}}.st{{transform-box:fill-box;transform-origin:center;animation:st {C}s infinite}}"
+               f"@keyframes st{{0%,{pct(4.3, C)}{{opacity:0;transform:scale(2.1);animation-timing-function:cubic-bezier(.6,0,.9,.4)}}{pct(4.62, C)}{{opacity:1;transform:scale(.94)}}{pct(4.8, C)},{pct(10.2, C)}{{opacity:1;transform:none}}{pct(10.6, C)},100%{{opacity:0;transform:none}}}}"
+               f".fe{{animation:fe {C}s infinite}}@keyframes fe{{0%,{pct(4.6, C)}{{transform:none}}{pct(4.7, C)}{{transform:translateY(7px)}}{pct(5, C)},100%{{transform:none}}}}")
+    body = f"""<g transform="translate(546 86) rotate(-3 180 214)"><g class="fe">
+  <rect x="10" y="14" width="360" height="428" rx="14" fill="#14318F" fill-opacity=".55"/>
+  <rect width="360" height="428" rx="14" fill="#FFFFFF"/>
+  {t(28, 62, "Devis", 38, "#0B1330", 800)}
+  {t(28, 96, "Réfection séjour", 21, "#5B6785")}
+  {''.join(corps)}
+  {t(28, 388, "Total", 24, "#5B6785")}{''.join(totaux)}
+  <g transform="rotate(-9 268 62)"><g class="st"><rect x="196" y="34" width="150" height="50" rx="10" fill="#FFFFFF" stroke="#E4572E" stroke-width="4"/>{t(271, 68, "Conforme", 26, "#E4572E", 800, anchor="middle")}</g></g>
+</g></g>"""
+    return defs, "".join(css), body
+
+
+def scene_mywattup(d):
+    """Sommeil, sport et repas remplissent l'anneau à tour de rôle ; le score monte d'autant."""
+    C, cx, cy, r = 11.0, 724, 300, 138
+    parts = [("Sommeil", .30, 0, (612, 108)), ("Sport", .28, .30, (838, 132)), ("Repas", .26, .58, (640, 508))]
+    css, arcs, puces = [], [], []
+    for i, (nom, part, depart, (px, py)) in enumerate(parts):
+        s, w = .6 + i * 1.15, max(largeur(nom, 27), largeur(EN[nom], 27)) + 44
+        lon = part * 100 - 2.6
+        arcs.append(f'<circle class="a{i}" cx="{cx}" cy="{cy}" r="{r}" pathLength="100" fill="none" stroke="{d["encre"]}" stroke-width="38" '
+                    f'stroke-dasharray="{lon:.1f} 100" transform="rotate({-90 + depart * 360:.1f} {cx} {cy})"/>')
+        css.append(f".a{i}{{animation:a{i} {C}s infinite}}@keyframes a{i}{{0%,{pct(s + .35, C)}{{stroke-dasharray:0 100;animation-timing-function:cubic-bezier(.4,0,.1,1)}}{pct(s + 1.15, C)},{pct(9.9, C)}{{stroke-dasharray:{lon:.1f} 100;animation-timing-function:ease-in}}{pct(10.6, C)},100%{{stroke-dasharray:0 100}}}}")
+        dx, dy = (cx - px) * .22, (cy - py) * .22
+        puces.append(f'<g class="u{i}"><rect x="{px - w / 2:.0f}" y="{py - 27}" width="{w:.0f}" height="54" rx="27" fill="{d["encre"]}"/>{t(px, py + 9, nom, 27, d["fond"], 800, anchor="middle")}</g>')
+        css.append(f".u{i}{{animation:u{i} {C}s infinite}}@keyframes u{i}{{0%,{pct(s - .3, C)}{{opacity:0;transform:translate({-dx:.0f}px,{-dy:.0f}px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}}{pct(s + .2, C)}{{opacity:1;transform:none;animation-timing-function:ease-in}}"
+                   f"{pct(s + .42, C)}{{transform:translate({dx:.0f}px,{dy:.0f}px)}}{pct(s + .9, C)},{pct(9.9, C)}{{opacity:1;transform:none}}{pct(10.4, C)},100%{{opacity:0;transform:none}}}}")
+    pas = 150
+    bande = "".join(t(cx, cy + 45 + i * pas, n, 132, d["encre"], 800, anchor="middle", extra=' letter-spacing="-5"') for i, n in enumerate(["0", "30", "58", "84"]))
+    ease = "animation-timing-function:cubic-bezier(.5,0,.1,1)"
+    marches = "".join(f"{pct(.95 + i * 1.15, C)}{{transform:translateY({-i * pas}px);{ease}}}{pct(1.75 + i * 1.15, C)}{{transform:translateY({-(i + 1) * pas}px)}}" for i in range(3))
+    css.append(f".od{{transform:translateY({-3 * pas}px);animation:od {C}s infinite}}@keyframes od{{0%{{transform:none}}{marches}{pct(9.9, C)}{{transform:translateY({-3 * pas}px);{ease}}}{pct(10.6, C)},100%{{transform:none}}}}")
+    defs = f'<clipPath id="od"><rect x="{cx - 110}" y="{cy - 62}" width="220" height="124"/></clipPath>'
+    body = f"""<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{d['encre']}" stroke-opacity=".13" stroke-width="38"/>{''.join(arcs)}
+<g clip-path="url(#od)"><g class="od">{bande}</g></g>{''.join(puces)}"""
+    return defs, "".join(css), body
+
+
+def scene_postpilot(d):
+    """Une pile de vidéos se distribue sur la semaine ; la ligne du temps passe et publie."""
+    C, x0, y0, cw, ch, g = 11.0, 542, 196, 46, 84, 8
+    jours = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"]
+    poses = [(0, 0), (1, 1), (2, 0), (3, 2), (4, 1), (5, 0), (6, 2), (0, 2), (2, 2), (4, 0), (6, 1)]
+    grille = "".join(f'<rect x="{x0 + c * (cw + g)}" y="{y0 + r * (ch + g)}" width="{cw}" height="{ch}" rx="10" fill="#FFFFFF" fill-opacity=".08"/>' for c in range(7) for r in range(3))
+    entete = "".join(t(x0 + c * (cw + g) + cw / 2, y0 - 20, j, 24, d["doux"], 800, anchor="middle") for c, j in enumerate(jours))
+    fin_x = 7 * (cw + g)
+    px, py = x0 + fin_x / 2 - cw / 2 - 4, 48     # la pile, au-dessus de la semaine
+    css, tuiles = [], []
+    b0, duree = 3.7, 3.6                       # passage de la ligne du temps
+    for i, (c, r) in enumerate(poses):
+        x, y, s = x0 + c * (cw + g), y0 + r * (ch + g), .5 + i * .2
+        pub = b0 + duree * (c * (cw + g) + cw / 2 + 12) / (fin_x + 16)
+        rot = (i * 37) % 24 - 12
+        css.append(f".v{i}{{animation:v{i} {C}s infinite}}@keyframes v{i}{{0%,{pct(s, C)}{{transform:translate({px - x:.0f}px,{py - y:.0f}px) rotate({rot}deg);animation-timing-function:cubic-bezier(.3,.9,.25,1)}}{pct(s + .75, C)},{pct(9.7, C)}{{transform:none;opacity:1}}{pct(10.1, C)}{{transform:none;opacity:0}}{pct(10.15, C)}{{transform:translate({px - x:.0f}px,{py - y:.0f}px) rotate({rot}deg);opacity:0}}{pct(10.6, C)},100%{{transform:translate({px - x:.0f}px,{py - y:.0f}px) rotate({rot}deg);opacity:1}}}}"
+                   f".w{i}{{animation:w{i} {C}s infinite}}@keyframes w{i}{{0%,{pct(pub, C)}{{opacity:0;transform:scale(.6)}}{pct(pub + .16, C)}{{opacity:1;transform:scale(1.12)}}{pct(pub + .34, C)},{pct(10.1, C)}{{opacity:1;transform:none}}{pct(10.12, C)},100%{{opacity:0}}}}")
+        mx, my = x + cw / 2, y + ch / 2
+        tuiles.append(f'<g class="v v{i}"><rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="10" fill="#7566F0" stroke="{d["fond"]}" stroke-width="3"/><path d="M{mx - 7} {my - 11}l18 11-18 11z" fill="#FFFFFF"/>'
+                      f'<g class="w w{i}"><rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="10" fill="{d["vif"]}"/><path d="M{mx - 10} {my + 1}l7 7 13-15" fill="none" stroke="{d["sur"]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g>')
+    css.append(f".v,.w{{transform-box:fill-box;transform-origin:center}}.tl{{animation:tl {C}s infinite}}@keyframes tl{{0%,{pct(b0 - .2, C)}{{transform:none;opacity:0}}{pct(b0, C)}{{transform:none;opacity:1;animation-timing-function:linear}}{pct(b0 + duree, C)}{{transform:translateX({fin_x + 8}px);opacity:1}}{pct(b0 + duree + .25, C)},100%{{transform:translateX({fin_x + 8}px);opacity:0}}}}")
+    ligne = f'<g class="tl rm"><rect x="{x0 - 10}" y="{y0 - 8}" width="4" height="{3 * (ch + g) + 8}" rx="2" fill="#FFFFFF"/><circle cx="{x0 - 8}" cy="{y0 - 8}" r="8" fill="#FFFFFF"/></g>'
+    return "", "".join(css), entete + grille + "".join(tuiles[::-1]) + ligne
+
+
+def scene_passeauvert(d):
+    """Le trajet se trace depuis le centre d'examen, les panneaux sortent au passage, le feu passe au vert."""
+    C = 11.0
+    pts = [(590, 470), (590, 330), (690, 262), (668, 150), (806, 118), (862, 236), (790, 330), (838, 470), (590, 470)]
+    longs = [((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5 for a, b in zip(pts, pts[1:])]
+    tot = sum(longs)
+    frac = [sum(longs[:i]) / tot for i in range(len(pts))]
+    s0, s1, attente, s2 = .5, 5.6, 1.3, 8.6      # départ, arrivée au feu, attente au rouge, retour au centre
+    feu = frac[7] - .035
+    def moment(f):
+        return s0 + (s1 - s0) * f / feu
+    chemin = "M" + "L".join(f"{x} {y}" for x, y in pts)
+    tk = [0, s0 / C, s1 / C, (s1 + attente) / C, s2 / C, 1]
+    kp = [0, 0, feu, feu, 1, 1]
+    lst = lambda v: ";".join(f"{q:.4f}" for q in v)
+    css = [f".tr{{stroke-dasharray:100 100;animation:tr {C}s infinite linear}}@keyframes tr{{0%,{pct(s0, C)}{{stroke-dashoffset:100}}{pct(s1, C)},{pct(s1 + attente, C)}{{stroke-dashoffset:{100 - feu * 100:.2f}}}{pct(s2, C)},{pct(10.1, C)}{{stroke-dashoffset:0;opacity:1}}{pct(10.5, C)},100%{{stroke-dashoffset:0;opacity:0}}}}"]
+    rues = "M520 330H900M590 40V600M690 60V262L620 420V600M520 210L668 150L900 60M862 40V236L900 262M838 330V600M520 470H900M520 552H900M790 330L690 262"
+    panneaux = []
+    def panneau(i, x, y, dessin, f):
+        m = moment(f)
+        panneaux.append(f'<g transform="translate({x} {y})"><g class="pn p{i}">{dessin}</g></g>')
+        css.append(f".p{i}{{animation:p{i} {C}s infinite}}@keyframes p{i}{{0%,{pct(m - .15, C)}{{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.7,.5,1)}}{pct(m + .35, C)},{pct(10.1, C)}{{transform:none;animation-timing-function:ease-in}}{pct(10.4, C)},100%{{transform:scale(0)}}}}")
+    octo = " ".join(f"{40 * math.cos(math.radians(22.5 + 45 * k)):.1f},{40 * math.sin(math.radians(22.5 + 45 * k)):.1f}" for k in range(8))
+    panneau(0, 632, 214, f'<polygon points="{octo}" fill="#D0202E" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>' + t(0, 8, "STOP", 23, "#FFFFFF", 800, anchor="middle"), frac[2])
+    panneau(1, 742, 78, '<path d="M-38-30H38L0 36z" fill="#FFFFFF" stroke="#D0202E" stroke-width="10" stroke-linejoin="round"/>', frac[4] - .06)
+    fleche = '<path d="M-17-9a19 19 0 0 1 28-6M14 8a19 19 0 0 1-26 9" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><path d="M8-25l9 11-14 4zM-9 27l-9-11 14-4z" fill="#FFFFFF"/>'
+    panneau(2, 892, 168, f'<circle r="36" fill="#1A56C4" stroke="#FFFFFF" stroke-width="5"/>{fleche}', frac[5] - .04)
+    vert = s1 + attente - .15
+    css.append(f".fr{{fill-opacity:.2;animation:fr {C}s infinite step-end}}@keyframes fr{{0%{{fill-opacity:1}}{pct(vert, C)}{{fill-opacity:.2}}{pct(10.5, C)},100%{{fill-opacity:1}}}}"
+               f".fv{{animation:fv {C}s infinite step-end}}@keyframes fv{{0%{{fill-opacity:.2}}{pct(vert, C)}{{fill-opacity:1}}{pct(10.5, C)},100%{{fill-opacity:.2}}}}"
+               f".ha{{fill-opacity:0;transform-box:fill-box;transform-origin:center;animation:ha {C}s infinite}}@keyframes ha{{0%,{pct(vert, C)}{{transform:scale(.6);fill-opacity:.7}}{pct(vert + .9, C)},100%{{transform:scale(3);fill-opacity:0}}}}@keyframes hh{{to{{opacity:1}}}}")
+    # la lumière verte ne se diffuse qu'au changement de feu : masquée avant
+    css.append(f".hb{{animation:hb {C}s infinite step-end}}@keyframes hb{{0%{{opacity:0}}{pct(vert, C)}{{opacity:1}}{pct(vert + 1, C)},100%{{opacity:0}}}}.pn{{transform-origin:0 0}}")
+    lampe = f"""<g transform="translate(884 404)"><rect x="-27" y="-66" width="54" height="132" rx="16" fill="#14181F" stroke="#FFFFFF" stroke-width="4"/>
+  <circle class="fr" cy="-38" r="16" fill="#FF4A4A"/><circle r="16" fill="#F5C400" fill-opacity=".2"/><circle class="fv" cy="38" r="16" fill="#3BE28A"/>
+  <g class="hb rm"><circle class="ha" cy="38" r="20" fill="#3BE28A"/></g></g>"""
+    x, y = pts[0]
+    body = f"""<path d="{rues}" fill="none" stroke="#FFFFFF" stroke-opacity=".13" stroke-width="16" stroke-linejoin="round"/>
+<path class="tr" pathLength="100" d="{chemin}" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="{x}" cy="{y}" r="24" fill="{d['vif']}" stroke="#FFFFFF" stroke-width="6"/><circle cx="{x}" cy="{y}" r="7" fill="{d['sur']}"/>
+{''.join(panneaux)}{lampe}
+<g class="rm"><circle r="15" fill="{d['sur']}" stroke="{d['vif']}" stroke-width="7"/><animateMotion dur="{C}s" repeatCount="indefinite" calcMode="linear" keyTimes="{lst(tk)}" keyPoints="{lst(kp)}" path="{chemin}"/></g>"""
+    return "", "".join(css), body
+
+
+SCENES = {"batipro": scene_batipro, "mywattup": scene_mywattup, "postpilot": scene_postpilot, "passeauvert": scene_passeauvert}
+
+
+def projet(key):
     d = PROJETS[key]
-    W, H = 1200, 560
-    defs, bg = card_bg(p, W, H, ("25%" if not flip else "75%", "45%"))
-    # fenêtre de navigateur avec la capture
-    bw, bh = 640, 400 + 44
-    bx = 36 if not flip else W - 36 - bw
-    by = (H - bh) // 2
-    tx = bx + bw + 52 if not flip else 56
-    vw, vh = bw, bh - 44  # zone visible du site dans la fenêtre
-    scroll = os.path.join(OUT, "captures", f"{key}-scroll.jpg")
-    mobile = os.path.join(OUT, "captures", f"{key}-mobile.jpg")
-    if os.path.exists(scroll):
-        img, ih = image_brute(scroll, vw)
-    else:  # ancienne capture fixe
-        img, ih = capture(os.path.join(OUT, "captures", d["img"])), vh
-    dist = max(ih - vh, 0)
-    defs += f"""
-  <clipPath id="shot"><path d="M{bx} {by + 44}h{bw}v{bh - 44 - 14}a14 14 0 0 1-14 14H{bx + 14}a14 14 0 0 1-14-14z"/></clipPath>
-  <linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="bas" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
-  <filter id="ombre" x="-30%" y="-20%" width="160%" height="150%"><feGaussianBlur stdDeviation="14"/></filter>"""
-    # barre de défilement qui suit la page
-    pouce = max(vh * vh / ih, 40) if dist else 0
-    barre = (f'<rect x="{bx + bw - 9}" y="{by + 50}" width="4" height="{pouce:.0f}" rx="2" fill="{p["muted"]}" fill-opacity=".55" class="defile rm"/>'
-             if dist else "")
-    tel = ""
-    if os.path.exists(mobile):
-        mimg, mih_ = image_brute(mobile, 160)
-        pw_, ph_ = 176, 362
-        px = bx + bw - 150 if not flip else bx - 20
-        py = H - ph_ - 14
-        sx, sy, sw, sh_ = px + 8, py + 8, pw_ - 16, ph_ - 16
-        mdist = max(mih_ - sh_, 0)
-        defs += f"""
-  <clipPath id="ecran"><rect x="{sx}" y="{sy}" width="{sw}" height="{sh_}" rx="24"/></clipPath>"""
-        tel = f"""
-<g class="float2">
-  <rect x="{px + 6}" y="{py + 18}" width="{pw_}" height="{ph_}" rx="32" fill="#000" fill-opacity=".45" filter="url(#ombre)"/>
-  <rect x="{px}" y="{py}" width="{pw_}" height="{ph_}" rx="32" fill="#0B0F17" stroke="{p['line']}" stroke-width="2"/>
-  <g clip-path="url(#ecran)">
-    <rect x="{sx}" y="{sy}" width="{sw}" height="{sh_}" fill="#111"/>
-    <image class="{'mdefile' if mdist else ''}" x="{sx}" y="{sy}" width="{sw}" height="{mih_}" preserveAspectRatio="xMidYMin slice" xlink:href="{mimg}"/>
-  </g>
-  <rect x="{px + pw_ / 2 - 30}" y="{py + 15}" width="60" height="17" rx="8.5" fill="#000"/>
-  <rect x="{px + pw_ / 2 - 40}" y="{py + ph_ - 17}" width="80" height="4" rx="2" fill="#fff" fill-opacity=".55"/>
-</g>"""
-    browser = f"""
-<g class="float">
-  <rect x="{bx + 8}" y="{by + 24}" width="{bw}" height="{bh}" rx="14" fill="#000" fill-opacity=".3" filter="url(#ombre)"/>
-  <rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="14" fill="{p['panel']}" stroke="{p['line']}"/>
-  <circle cx="{bx + 22}" cy="{by + 22}" r="5.5" fill="#FF5F57"/><circle cx="{bx + 40}" cy="{by + 22}" r="5.5" fill="#FEBC2E"/><circle cx="{bx + 58}" cy="{by + 22}" r="5.5" fill="#28C840"/>
-  <rect x="{bx + 84}" y="{by + 9}" width="{bw - 108}" height="26" rx="13" fill="{p['panel2']}" stroke="{p['line']}"/>
-  <path d="M{bx + 102} {by + 19}v-2a4 4 0 0 1 8 0v2m-9 0h10v8h-10z" fill="none" stroke="{p['green']}" stroke-width="1.6"/>
-  {t(bx + 120, by + 27, d['url'], 15, p['muted'], 400, MONO)}
-  <g clip-path="url(#shot)">
-    <rect x="{bx}" y="{by + 44}" width="{vw}" height="{vh}" fill="#fff"/>
-    <image class="{'defile' if dist else ''}" x="{bx}" y="{by + 44}" width="{vw}" height="{ih:.0f}" preserveAspectRatio="xMidYMin slice" xlink:href="{img}"/>
-    <rect x="{bx}" y="{by + bh - 60}" width="{vw}" height="60" fill="url(#bas)"/>
-    <rect class="shine rm" x="{bx - 300}" y="{by + 44}" width="260" height="{bh}" fill="url(#sh)" transform="skewX(-18)"/>
-  </g>
-  {barre}
-</g>{tel}"""
-    # défilement : pauses sur le haut, le milieu et le bas de la page, puis remontée
-    def cles(dd, nom):
-        if not dd:
-            return ""
-        return (f"@keyframes {nom}{{0%,10%{{transform:translateY(0)}}28%,38%{{transform:translateY(-{dd * .36:.0f}px)}}"
-                f"56%,66%{{transform:translateY(-{dd * .7:.0f}px)}}80%,90%{{transform:translateY(-{dd:.0f}px)}}100%{{transform:translateY(0)}}}}")
-    trajet_barre = (vh - pouce - 12) if dist else 0
-    style_defile = (cles(dist, "def") + cles(mdist if tel else 0, "mdef")
-                    + (f"@keyframes barre{{0%,10%{{transform:translateY(0)}}28%,38%{{transform:translateY({trajet_barre * .36:.0f}px)}}"
-                       f"56%,66%{{transform:translateY({trajet_barre * .7:.0f}px)}}80%,90%{{transform:translateY({trajet_barre:.0f}px)}}100%{{transform:translateY(0)}}}}" if dist else ""))
-    y = 92
-    chips, cx = [], tx
-    for s in d["stack"]:
-        w = len(s) * 9.9 + 28
-        chips.append(f'<rect x="{cx}" y="{y + 342}" width="{w:.0f}" height="36" rx="18" fill="{p["panel2"]}" stroke="{p["line"]}"/>'
-                     + t(cx + w / 2, y + 366, s, 16, p['muted'], 400, MONO, "middle"))
-        cx += w + 10
-    feats = "".join(
-        f'<g class="up" style="animation-delay:{.55 + i * .12:.2f}s">'
-        f'<circle cx="{tx + 12}" cy="{y + 176 + i * 40}" r="12" fill="{p["orange"]}" fill-opacity=".16"/>'
-        f'<path d="M{tx + 6.5} {y + 176 + i * 40}l4 4 7-8" fill="none" stroke="{p["orange"]}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
-        + t(tx + 36, y + 184 + i * 40, f, 23, p['text']) + '</g>'
-        for i, f in enumerate(d["feats"]))
-    text = f"""
-<g class="up" style="animation-delay:.2s">
-  {t(tx, y - 6, d['tag'], 16, p['faint'], 400, MONO, extra=' letter-spacing="2"')}
-  {t(tx, y + 50, d['nom'], 58, p['text'], 800, extra=' letter-spacing="-1.5"')}
-  <g transform="translate({tx + len(tr(d['tag'])) * 12.2 + 22:.0f} {y - 12})">
-    <rect x="0" y="-17" width="122" height="32" rx="16" fill="{p['green']}" fill-opacity=".14"/>
-    <circle class="pulse" cx="20" cy="1" r="6" fill="{p['green']}"/>
-    {t(34, 5, "en ligne", 16, p['green'], 700, MONO)}
-  </g>
-</g>
-<g class="up" style="animation-delay:.35s">
-  {t(tx, y + 92, d['pitch'][0], 23, p['muted'])}
-  {t(tx, y + 122, d['pitch'][1], 23, p['muted'])}
-</g>
-<rect class="hl rm" x="{tx - 10}" y="{y + 157}" width="{W - tx - 30 if not flip else bx - tx - 30}" height="38" rx="10" fill="{p['orange']}" fill-opacity=".1" stroke="{p['orange']}" stroke-opacity=".35"/>
-{feats}
-<g class="up" style="animation-delay:1.1s">{''.join(chips)}</g>
-<g class="up" style="animation-delay:1.25s">{t(tx, y + 420, d['url'] + "  ↗", 21, p['orange'], 700, MONO)}</g>"""
-    style = BASE_CSS + """
-.float{animation:float 7s ease-in-out infinite alternate}
-@keyframes float{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
-.shine{animation:shine 6s 1.2s ease-in-out infinite}
-@keyframes shine{0%{transform:skewX(-18deg) translateX(0)}35%,100%{transform:skewX(-18deg) translateX(1300px)}}
-.hl{animation:hl 8s infinite}
-.defile{animation:def 16s cubic-bezier(.65,0,.35,1) infinite}
-image.defile{animation-name:def}rect.defile{animation-name:barre}
-.mdefile{animation:mdef 16s 1.5s cubic-bezier(.65,0,.35,1) infinite}
-.float2{animation:float 6s 1s ease-in-out infinite alternate-reverse}
-@keyframes hl{0%{transform:translateY(120px)}7.5%,25%{transform:translateY(0)}32.5%,50%{transform:translateY(40px)}57.5%,75%{transform:translateY(80px)}82.5%,100%{transform:translateY(120px)}}
-""" + style_defile
-    label = (f"{d['nom']} — {' '.join(tr(x) for x in d['pitch'])} " + ", ".join(tr(x) for x in d['feats'])
-             + (f". Live at {d['url']}." if LANG == "en" else f". En ligne sur {d['url']}."))
-    return svg(W, H, label, bg + browser + text, style, defs)
+    W, H = 1200, 600
+    sdefs, scss, scene = SCENES[key](d)
+    # téléphone : la vraie page d'accueil, qui défile
+    px, py, pw_, ph_ = 938, 66, 222, 468
+    img, ih = image_brute(os.path.join(OUT, "captures", f"{key}-mobile.jpg"), pw_ - 16)
+    course = max(ih - (ph_ - 16), 0)
+    defs = f"""{sdefs}<clipPath id="card"><rect width="{W}" height="{H}" rx="28"/></clipPath>
+<clipPath id="ecran"><rect x="{px + 8}" y="{py + 8}" width="{pw_ - 16}" height="{ph_ - 16}" rx="26"/></clipPath>"""
+    tel = f"""<rect x="{px}" y="{py}" width="{pw_}" height="{ph_}" rx="34" fill="#0B0E16" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="2"/>
+<g clip-path="url(#ecran)"><image class="df" x="{px + 8}" y="{py + 8}" width="{pw_ - 16}" height="{ih:.0f}" preserveAspectRatio="xMidYMin slice" xlink:href="{img}"/></g>"""
+    taille = min(92, 452 / largeur(d["nom"], 1))
+    pitch = "".join(t(64, 322 + i * 42, s, 32, d["doux"]) for i, s in enumerate(d["pitch"]))
+    bouton = tr("Ouvrir le site")
+    bw = largeur(bouton, 27) + 96
+    texte = f"""{t(64, 92, d['secteur'], 28, d['doux'])}
+{t(60, 258, d['nom'], f"{taille:.0f}", d['encre'], 800, extra=' letter-spacing="-2"')}
+{pitch}
+<rect x="64" y="470" width="{bw:.0f}" height="64" rx="32" fill="{d['vif']}"/>
+{t(92, 511, "Ouvrir le site", 27, d['sur'], 800)}
+<g class="fl"><path d="M{64 + bw - 50:.0f} 502h22m-9-9 9 9-9 9" fill="none" stroke="{d['sur']}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>"""
+    style = f"""{scss}.df{{animation:df 18s cubic-bezier(.6,0,.3,1) infinite}}
+@keyframes df{{0%,14%{{transform:none}}34%,48%{{transform:translateY({-course * .5:.0f}px)}}68%,84%{{transform:translateY({-course:.0f}px)}}100%{{transform:none}}}}
+.fl{{animation:fl 2.6s cubic-bezier(.4,0,.2,1) infinite}}@keyframes fl{{0%,55%,100%{{transform:none}}75%{{transform:translateX(7px)}}}}"""
+    body = f'<g clip-path="url(#card)"><rect width="{W}" height="{H}" fill="{d["fond"]}"/>{scene}</g>{tel}{texte}'
+    return svg(W, H, f"{d['nom']} : {' '.join(tr(x) for x in d['pitch'])}", body, style, defs)
 
 
-# ────────────────────────────────────────────────────── schéma d'architecture ──
+# ────────────────────────────────────────────────────── ce qu'il y a dessous ──
+OUTILS = [("batipro", ["React, TypeScript", "Supabase", "Vercel", "Stripe", ""]),
+          ("mywattup", ["JavaScript, PWA", "Supabase", "Vercel", "Whop", "Groq"]),
+          ("postpilot", ["Node.js, PWA", "Supabase", "Railway", "Whop", "Groq"]),
+          ("passeauvert", ["Next.js, React", "Supabase", "Vercel", "Whop", "Groq"])]
+
+
 def archi(mode):
     p = PAL[mode]
-    W, H = 1200, 580
-    defs, bg = card_bg(p, W, H, ("50%", "30%"))
-    nodes = [
-        ("CLIENT", "Interface", ["JS / TS · Vue", "Tailwind · PWA"], p['blue']),
-        ("HÉBERGEMENT", "Vercel", ["Déploiement auto", "à chaque push"], p['text']),
-        ("BACKEND", "Supabase", ["Auth · Postgres", "Edge Functions"], p['green']),
-        ("SERVICES", "Stripe · IA", ["Paiements, webhooks", "conseils générés"], p['orange']),
-    ]
-    nw, nh, gap, ny = 252, 196, 30, 52
-    x0 = (W - (4 * nw + 3 * gap)) // 2
-    parts, links = [], []
-    for i, (k, name, sub, c) in enumerate(nodes):
-        x = x0 + i * (nw + gap)
-        parts.append(f"""
-<g class="up" style="animation-delay:{.15 + i * .15:.2f}s">
-  <rect x="{x}" y="{ny}" width="{nw}" height="{nh}" rx="16" fill="{p['panel']}" stroke="{p['line']}"/>
-  <rect x="{x}" y="{ny}" width="{nw}" height="5" rx="2.5" fill="{c}"/>
-  <rect class="act rm" style="animation-delay:{1 + i * .35:.2f}s" x="{x}" y="{ny}" width="{nw}" height="{nh}" rx="16" fill="none" stroke="{c}" stroke-width="2" opacity="0"/>
-  {t(x + 22, ny + 44, k, 15, p['faint'], 400, MONO, extra=' letter-spacing="2"')}
-  {t(x + 22, ny + 90, name, 33, p['text'], 800, extra=' letter-spacing="-.5"')}
-  {t(x + 22, ny + 132, sub[0], 20, p['muted'])}
-  {t(x + 22, ny + 162, sub[1], 20, p['muted'])}
-</g>""")
-        if i < 3:
-            ax = x + nw
-            links.append(f'<path id="l{i}" d="M{ax + 2} {ny + nh / 2}H{ax + gap - 2}" stroke="{p["line"]}" stroke-width="2" stroke-dasharray="4 4"/>')
-            for j, dl in enumerate((0, 1)):
-                links.append(
-                    f'<circle class="rm" r="4.5" fill="{p["orange"]}"><animateMotion dur="2s" begin="{1 + i * .35 + dl:.2f}s" '
-                    f'repeatCount="indefinite" path="M{ax - 4} {ny + nh / 2}H{ax + gap + 4}"/>'
-                    f'<animate attributeName="opacity" values="0;1;1;0" dur="2s" begin="{1 + i * .35 + dl:.2f}s" repeatCount="indefinite"/></circle>')
-    # retour Stripe → Supabase (webhooks), en arc sous les boîtes
-    sx = x0 + 2 * (nw + gap) + nw / 2
-    ex_ = x0 + 3 * (nw + gap) + nw / 2
-    arc = f"M{ex_} {ny + nh + 2}C{ex_} {ny + nh + 48} {sx} {ny + nh + 48} {sx} {ny + nh + 2}"
-    links.append(f'<path d="{arc}" fill="none" stroke="{p["line"]}" stroke-width="2" stroke-dasharray="4 4"/>')
-    links.append(t((sx + ex_) / 2, ny + nh + 60, "webhook", 15, p['faint'], 400, MONO, "middle"))
-    links.append(f'<circle class="rm" r="4.5" fill="{p["green"]}"><animateMotion dur="2.4s" begin="2s" repeatCount="indefinite" path="{arc}"/>'
-                 f'<animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="2s" repeatCount="indefinite"/></circle>')
-
-    # pipeline de mise en prod
-    py = 340
-    steps = ["git push", "build", "preview", "production"]
-    pipe = [f"""
-<g class="up" style="animation-delay:.8s">
-  {t(56, py, "DE MON ÉDITEUR À LA PROD", 16, p['faint'], 400, MONO, extra=' letter-spacing="2"')}
-  <rect x="56" y="{py + 70}" width="{W - 112}" height="8" rx="4" fill="{p['panel2']}" stroke="{p['line']}"/>
-  <rect class="fill" x="56" y="{py + 70}" width="{W - 112}" height="8" rx="4" fill="{p['orange']}"/>
-</g>"""]
-    for i, s in enumerate(steps):
-        cx = 56 + i * (W - 112) / (len(steps) - 1)
-        anchor = "start" if i == 0 else "end" if i == len(steps) - 1 else "middle"
-        last = i == len(steps) - 1
-        c = p['green'] if last else p['orange']
-        pipe.append(f"""
-{f'<circle class="glow rm" cx="{cx}" cy="{py + 74}" r="17" fill="none" stroke="{c}" stroke-width="2" opacity="0"/>' if last else ''}
-<g class="pop" style="animation-delay:{1 + i * .7:.2f}s">
-  <circle cx="{cx}" cy="{py + 74}" r="17" fill="{p['bg']}" stroke="{c}" stroke-width="3"/>
-  <path d="M{cx - 6} {py + 74.5}l4 4 8-8.5" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<g class="up" style="animation-delay:{1 + i * .7:.2f}s">
-  {t(cx + (-17 if i == 0 else 17 if last else 0), py + 132, s, 24, p['text'] if not last else p['green'], 700, MONO, anchor)}
-</g>""")
-    pipe.append(f"""
-<g class="up" style="animation-delay:3.4s">
-  {t(W / 2, py + 196, "Je code, je pousse, c'est en ligne : chaque modification part en production en quelques minutes.", 21, p['muted'], 400, SANS, "middle")}
-</g>""")
-    style = BASE_CSS + """
-.fill{transform-box:fill-box;transform-origin:left;animation:fill 8s infinite}
-@keyframes fill{0%,10%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.6,0,.3,1)}42%,86%{transform:scaleX(1);opacity:1}94%,100%{transform:scaleX(1);opacity:0}}
-.pop{transform-box:fill-box;transform-origin:center;animation:pop 8s infinite}
-@keyframes pop{0%{transform:scale(0)}5%{transform:scale(1.25)}8%,86%{transform:scale(1)}94%,100%{transform:scale(0)}}
-.act{animation:act 2s infinite}
-@keyframes act{0%,100%{opacity:0}15%{opacity:.85}45%{opacity:0}}
-.glow{transform-box:fill-box;transform-origin:center;animation:glow 8s 3.6s infinite}
-@keyframes glow{0%{transform:scale(1);opacity:.9}12%,100%{transform:scale(2.6);opacity:0}}
-"""
-    return svg(W, H, "Comment je construis mes SaaS : interface en JavaScript/TypeScript, hébergée sur Vercel, "
-                     "backend Supabase (Auth, Postgres, Edge Functions), paiements Stripe et IA ; chaque git push part en production.",
-               bg + "".join(links) + "".join(parts) + "".join(pipe), style, defs)
+    W, H, C = 1200, 540, 12
+    defs, bg = card_bg(p, W, H)
+    cols, y0, rh = [342, 588, 748, 922, 1064], 96, 88
+    tetes = "".join(t(x, 64, s, 24, p["muted"]) for x, s in zip(cols, ["Code", "Données", "Hébergement", "Paiement", "IA"]))
+    rangs = []
+    for i, (cle, vals) in enumerate(OUTILS):
+        d, y = PROJETS[cle], y0 + i * rh
+        cells = "".join(t(x, y + 54, v, 27, p["text"], 600) if v else
+                        f'<rect x="{x}" y="{y + 43}" width="22" height="3" rx="1.5" fill="{p["faint"]}"/>' for x, v in zip(cols, vals))
+        rangs.append(f'<g class="up" style="animation-delay:{.1 + i * .1:.1f}s"><rect x="40" y="{y}" width="{W - 80}" height="1" fill="{p["line"]}"/>'
+                     f'<rect x="40" y="{y + 27}" width="34" height="34" rx="9" fill="{d.get("puce", d["fond"])}" stroke="{p["line"]}"/>{t(92, y + 55, d["nom"], 32, p["text"], 800)}{cells}</g>')
+    pas = "".join(f"{25 * i}%,{25 * i + 18}%{{transform:translateY({(i % 4) * rh}px)}}" for i in range(4)) + "100%{transform:none}"
+    style = BASE_CSS + f".ra{{animation:ra {C}s cubic-bezier(.6,0,.15,1) infinite}}@keyframes ra{{{pas}}}"
+    body = f"""{bg}<rect class="ra" x="20" y="{y0 + 5}" width="{W - 40}" height="{rh - 9}" rx="18" fill="{p['orange']}" fill-opacity=".17"/>
+{tetes}{''.join(rangs)}
+<rect x="40" y="{y0 + 4 * rh}" width="{W - 80}" height="1" fill="{p['line']}"/>
+<g class="up" style="animation-delay:.6s">{t(40, H - 34, "Même méthode partout : chaque modification poussée sur GitHub part en ligne toute seule.", 26, p['muted'])}</g>"""
+    return svg(W, H, "Les outils de chaque SaaS. Bâtipro : React, TypeScript, Supabase, Vercel, Stripe. MyWattUp : JavaScript, Supabase, Vercel, Whop, Groq. "
+                     "PostPilot : Node.js, Supabase, Railway, Whop, Groq. Passe au Vert : Next.js, React, Supabase, Vercel, Whop, Groq.", body, style, defs)
 
 
 # ─────────────────────────────────────────────────────────────────── parcours ──
 def parcours(mode):
     p = PAL[mode]
-    W, H = 1200, 330
-    defs, bg = card_bg(p, W, H, ("85%", "40%"))
-    ms = [
-        ("2024 → 2026", "Apprenti peintre", ["en alternance,", "sur les chantiers"]),
-        ("2026", "CAP Peinture", ["obtenu", "avec mention"]),
-        ("JUILLET 2026", "Bâtipro en ligne", ["seul, du 1er fichier", "au paiement Stripe"]),
-        ("SEPT. 2026", "MyWattUp en ligne", ["sommeil, sport,", "nutrition"]),
-    ]
-    ly = 128
-    xs = [150 + i * 280 for i in range(4)]
-    defs += f'<linearGradient id="tl" gradientUnits="userSpaceOnUse" x1="{xs[0]}" x2="{xs[-1]}" y1="0" y2="0"><stop offset="0" stop-color="{p["blue"]}"/><stop offset="1" stop-color="{p["orange"]}"/></linearGradient>'
-    body = [f"""
-<path class="draw" pathLength="100" d="M{xs[0]} {ly}H{xs[-1]}" stroke="url(#tl)" stroke-width="5" stroke-linecap="round"/>
-<path d="M{xs[-1] + 26} {ly}H{W - 28}" stroke="{p['orange']}" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" opacity=".6"/>
-{t(W - 28, ly - 16, "la suite…", 17, p['faint'], 400, MONO, "end")}"""]
-    for i, (date, title, sub) in enumerate(ms):
-        x = xs[i]
-        last = i == len(ms) - 1
-        c = p['orange'] if last else p['blue']
-        dw = len(tr(date)) * 11.5 + 30
-        d0 = .3 + i * .45
-        body.append(f"""
-<g class="up" style="animation-delay:{d0:.2f}s">
-  <rect x="{x - dw / 2:.0f}" y="{ly - 72}" width="{dw:.0f}" height="34" rx="17" fill="{c}" fill-opacity=".14"/>
-  {t(x, ly - 49, date, 17, c, 700, MONO, "middle", ' letter-spacing="1"')}
-</g>
-<g class="pop" style="animation-delay:{d0 + .2:.2f}s">
-  <circle cx="{x}" cy="{ly}" r="15" fill="{p['bg']}" stroke="{c}" stroke-width="4"/>
-  <circle cx="{x}" cy="{ly}" r="6" fill="{c}"/>
-</g>
-{f'<circle class="ring rm" cx="{x}" cy="{ly}" r="15" fill="none" stroke="{c}" stroke-width="2"/>' if last else ''}
-<g class="up" style="animation-delay:{d0 + .3:.2f}s">
-  {t(x, ly + 64, title, 27, p['text'], 800, SANS, "middle")}
-  {t(x, ly + 100, sub[0], 21, p['muted'], 400, SANS, "middle")}
-  {t(x, ly + 128, sub[1], 21, p['muted'], 400, SANS, "middle")}
-</g>""")
-    style = BASE_CSS + """
-.draw{stroke-dasharray:100 100;animation:draw 10s .2s infinite both}
-@keyframes draw{0%{stroke-dashoffset:100;animation-timing-function:cubic-bezier(.6,0,.3,1)}22%,88%{stroke-dashoffset:0}97%,100%{stroke-dashoffset:-100}}
-.pop{transform-box:fill-box;transform-origin:center;animation:pop 10s infinite}
-@keyframes pop{0%{transform:scale(0)}4%{transform:scale(1.3)}6%,88%{transform:scale(1)}95%,100%{transform:scale(0)}}
-.ring{transform-box:fill-box;transform-origin:center;animation:ring 2s 2.4s ease-out infinite}
-@keyframes ring{from{transform:scale(1);opacity:.8}to{transform:scale(2.4);opacity:0}}
-"""
-    return svg(W, H, "Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, "
-                     "Bâtipro en ligne en juillet 2026, MyWattUp en ligne en septembre 2026.",
-               bg + "".join(body), style, defs)
+    W, H, C = 1200, 500, 13.0
+    defs, bg = card_bg(p, W, H)
+    etapes = [("2024 à 2026", "Apprenti peintre", "en alternance, sur chantier", None), ("2026", "CAP Peinture", "obtenu avec mention", None),
+              ("Juillet 2026", "Bâtipro", "mon premier SaaS en ligne", "batipro"), ("Septembre 2026", "MyWattUp", "sommeil, sport, nutrition", "mywattup"),
+              ("Décembre 2026", "PostPilot", "la publication automatique", "postpilot"), ("Décembre 2026", "Passe au Vert", "la préparation au permis", "passeauvert")]
+    corps, css, passe = [], [], 2.4
+    for r in range(2):
+        y, s = 72 + r * 220, .3 + r * (passe + .1)
+        corps.append(f'<rect x="48" y="{y - 5}" width="{W - 96}" height="10" rx="5" fill="{p["line"]}"/>'
+                     f'<g clip-path="url(#r{r})"><rect x="48" y="{y - 5}" width="{W - 96}" height="10" rx="5" fill="{p["orange"]}"/></g>')
+        defs += f'<clipPath id="r{r}"><rect class="r r{r}" x="48" y="{y - 10}" width="{W - 96}" height="20"/></clipPath>'
+        css.append(f".r{r}{{animation:r{r} {C}s infinite}}@keyframes r{r}{{0%,{pct(s, C)}{{transform:scaleX(0);animation-timing-function:linear}}{pct(s + passe, C)},{pct(12.2, C)}{{transform:none;animation-timing-function:ease-in}}{pct(12.9, C)},100%{{transform:scaleX(0)}}}}")
+        for c in range(3):
+            i = r * 3 + c
+            date, nom, sous, cle = etapes[i]
+            x, m = 48 + c * 376, s + passe * c / 2.94
+            fond = PROJETS[cle].get("puce", PROJETS[cle]["fond"]) if cle else p["orange"]
+            corps.append(f'<g class="m m{i}"><rect x="{x}" y="{y - 19}" width="38" height="38" rx="11" fill="{fond}" stroke="{p["bg"]}" stroke-width="6"/></g>'
+                         f'<g class="up" style="animation-delay:{.15 + i * .08:.2f}s">{t(x, y + 60, date, 24, p["muted"])}{t(x, y + 104, nom, 38, p["text"], 800)}{t(x, y + 140, sous, 25, p["muted"])}</g>')
+            css.append(f".m{i}{{animation:m{i} {C}s infinite}}@keyframes m{i}{{0%,{pct(m, C)}{{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}}{pct(m + .5, C)},{pct(12.2, C)}{{transform:none}}{pct(12.9, C)},100%{{transform:scale(.5)}}}}")
+    style = BASE_CSS + "".join(css) + ".r{transform-box:fill-box;transform-origin:left}.m{transform-box:fill-box;transform-origin:center}"
+    return svg(W, H, "Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, "
+                     "MyWattUp en septembre 2026, PostPilot et Passe au Vert en décembre 2026.", bg + "".join(corps), style, defs)
 
 
 # ─────────────────────────────────────────────────────────────────── pied ──
 def pied(mode):
     p = PAL[mode]
-    W, H = 1200, 250
-    # coulure de peinture le long du bord haut
-    drips = [(140, 38), (310, 22), (520, 56), (700, 30), (905, 46), (1060, 26)]
-    seg = f"M0 0H{W}V10"
-    for x, h in sorted(drips, key=lambda d: -d[0]):
-        seg += f"H{x + 13}C{x + 13} {10 + h * .5:.0f} {x + 9} {10 + h} {x} {10 + h}S{x - 13} {10 + h * .5:.0f} {x - 13} 10"
-    seg += "H0z"
-    drops = "".join(f'<ellipse class="drop rm" style="animation-delay:{1 + i * .9:.1f}s" cx="{x}" cy="{14 + h}" rx="6" ry="8" fill="{p["orange"]}"/>'
-                    for i, (x, h) in enumerate(drips))
-    body = f"""
-<path class="flow" d="{seg}" fill="{p['orange']}"/>
-{drops}
-<g class="up" style="animation-delay:.6s">
-  {t(W / 2, 170, "Préparer le support, soigner la finition.", 40, p['text'], 800, SANS, "middle", ' letter-spacing="-.6"')}
-  {t(W / 2, 214, "— au chantier comme dans le code", 21, p['faint'], 400, MONO, "middle")}
-</g>"""
-    style = BASE_CSS + """
-.flow{transform-origin:top;animation:flow 1.6s cubic-bezier(.3,0,.2,1) both}
-@keyframes flow{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
-.drop{opacity:0;animation:drop 5.4s ease-in infinite}
-@keyframes drop{0%{opacity:0;transform:translateY(0)}12%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
-"""
-    return svg(W, H, "Préparer le support, soigner la finition — au chantier comme dans le code.", body, style)
+    W, H, C = 1200, 300, 13.0
+    defs, bg = card_bg(p, W, H)
+    cdefs, css, peinture, cache, rouleau = couche(p, W, H, 2, C, .4, 1.0, 12.0)
+    phrase = "".join(t(58, 138 + i * 78, s, 76, p["bg"], 800, extra=' letter-spacing="-1.6"') for i, s in enumerate(["Préparer le support,", "soigner la finition."]))
+    body = f'{bg}{peinture}<g clip-path="url(#couche)">{phrase}</g>{cache}{rouleau}'
+    return svg(W, H, "Préparer le support, soigner la finition : au chantier comme dans le code.", body, css, defs + cdefs)
 
 
 # ──────────────────────────────────────────────────────── avatar animé ──
@@ -722,11 +559,9 @@ def pastille(tid, info):
     W, H = 260, 92
     dots = "".join(f'<circle cx="{30 + i * 26}" cy="62" r="9" fill="{p[k]}"/>' for i, k in enumerate(["orange", "blue", "green", "text"]))
     body = f"""<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="{p['bg']}" stroke="{p['line']}" stroke-width="2"/>
-<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="url(#gl)"/>
 {t(22, 38, info['nom'], 22, p['text'], 800)}{dots}
-<g class="pulse">{t(W - 22, 68, "choisir →", 15, p['orange'], 700, MONO, "end")}</g>"""
-    defs = f'<radialGradient id="gl" cx="85%" cy="20%" r="70%"><stop offset="0" stop-color="{p["orange"]}" stop-opacity=".3"/><stop offset="1" stop-color="{p["orange"]}" stop-opacity="0"/></radialGradient>'
-    return svg(W, H, f"Thème {info['nom']}", body, BASE_CSS, defs)
+<g class="pulse">{t(W - 22, 68, "choisir →", 15, p['orange'], 700, SANS, "end")}</g>"""
+    return svg(W, H, f"Thème {info['nom']}", body, BASE_CSS)
 
 
 def pastille_auto(cfg):
@@ -736,9 +571,9 @@ def pastille_auto(cfg):
     cols = [cfg["themes"][k]["dark"].get("orange", p["orange"]) for k in ("sakura", "ocean", "foret", "nord")]
     stops = "".join(f'<stop offset="{i / 3:.2f}" stop-color="{c}"/>' for i, c in enumerate(cols))
     body = f"""<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="{p['bg']}" stroke="url(#sa)" stroke-width="2.5"/>
-{t(22, 38, "Auto", 22, p['text'], 800)}{t(84, 38, "heure + saison", 14, p['muted'], 400, MONO)}
+{t(22, 38, "Auto", 22, p['text'], 800)}{t(84, 38, "heure + saison", 14, p['muted'], 400, SANS)}
 <rect x="22" y="54" width="104" height="16" rx="8" fill="url(#sa)" class="tourne"/>
-<g class="pulse">{t(W - 22, 68, "choisir →", 15, p['orange'], 700, MONO, "end")}</g>"""
+<g class="pulse">{t(W - 22, 68, "choisir →", 15, p['orange'], 700, SANS, "end")}</g>"""
     defs = f'<linearGradient id="sa" x1="0" x2="1">{stops}</linearGradient>'
     style = BASE_CSS + ".tourne{animation:pulse 3s ease-in-out infinite}"
     return svg(W, H, "Thème automatique : suit l'heure et la saison", body, style, defs)
@@ -753,13 +588,11 @@ def bouton_reaction(rid, emoji, nom, mode="dark"):
     p = PAL[mode]
     W, H = 132, 132
     body = f"""<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="30" fill="{p['panel']}" stroke="{p['line']}" stroke-width="2"/>
-<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="30" fill="url(#gl)"/>
 <g transform="translate(66 74)"><g class="hop"><text font-family="'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif" font-size="52" text-anchor="middle">{emoji}</text></g></g>
 {t(66, 112, nom, 14, p['muted'], 700, SANS, "middle")}"""
-    defs = f'<radialGradient id="gl" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="{p["orange"]}" stop-opacity=".22"/><stop offset="1" stop-color="{p["orange"]}" stop-opacity="0"/></radialGradient>'
     style = BASE_CSS + """.hop{animation:hop 3s cubic-bezier(.3,1.6,.5,1) infinite}
 @keyframes hop{0%,75%,100%{transform:none}82%{transform:translateY(-8px) rotate(-8deg) scale(1.12)}90%{transform:rotate(5deg)}}"""
-    return svg(W, H, (f"React: {tr(nom)}" if LANG == "en" else f"Réagir : {nom}"), body, style, defs)
+    return svg(W, H, (f"React: {tr(nom)}" if LANG == "en" else f"Réagir : {nom}"), body, style)
 
 
 # ───────────────────────────────── variantes par thème (servies par serveur/) ──
@@ -770,7 +603,6 @@ THEMES_OUT = os.path.join(ROOT, "serveur", "themes")
 def ecrit_themes(titres):
     """Toutes les images, pour chaque thème : le serveur redirige vers le thème choisi."""
     import copy
-    import json
     with open(THEMES_JSON, encoding="utf-8") as f:
         cfg = json.load(f)
     base = copy.deepcopy(PAL)
@@ -791,10 +623,10 @@ def ecrit_themes(titres):
             files = {}
             for mode in base:
                 files[f"hero-{mode}.svg"] = hero(mode)
-                for num, title, com in titres:
-                    files[f"titre-{num}-{mode}.svg"] = titre(mode, num, title, com)
-                files[f"projet-batipro-{mode}.svg"] = projet(mode, "batipro")
-                files[f"projet-mywattup-{mode}.svg"] = projet(mode, "mywattup", flip=True)
+                for num, title in titres:
+                    files[f"titre-{num}-{mode}.svg"] = titre(mode, title)
+                for cle in PROJETS:
+                    files[f"projet-{cle}-{mode}.svg"] = projet(cle)
                 files[f"archi-{mode}.svg"] = archi(mode)
                 files[f"parcours-{mode}.svg"] = parcours(mode)
                 files[f"pied-{mode}.svg"] = pied(mode)
@@ -823,19 +655,15 @@ def ecrit_themes(titres):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    titres = [("01", "Ce que j'ai mis en ligne", "// en production"),
-              ("02", "Comment je construis", "// sous le capot"),
-              ("03", "D'où je viens", "// du chantier au code"),
-              ("04", "Activité", "// données réelles"),
-              ("05", "Laisse ta trace", "// mur interactif"),
-              ("06", "On en parle ?", "// réponse rapide")]
+    titres = [("01", "Quatre SaaS en ligne"), ("02", "Comment je construis"), ("03", "D'où je viens"),
+              ("04", "Activité"), ("05", "Laisse ta trace"), ("06", "On en parle ?")]
     files = {}
     for mode in PAL:
         files[f"hero-{mode}.svg"] = hero(mode)
-        for num, title, com in titres:
-            files[f"titre-{num}-{mode}.svg"] = titre(mode, num, title, com)
-        files[f"projet-batipro-{mode}.svg"] = projet(mode, "batipro")
-        files[f"projet-mywattup-{mode}.svg"] = projet(mode, "mywattup", flip=True)
+        for num, title in titres:
+            files[f"titre-{num}-{mode}.svg"] = titre(mode, title)
+        for cle in PROJETS:
+            files[f"projet-{cle}-{mode}.svg"] = projet(cle)
         files[f"archi-{mode}.svg"] = archi(mode)
         files[f"parcours-{mode}.svg"] = parcours(mode)
         files[f"pied-{mode}.svg"] = pied(mode)

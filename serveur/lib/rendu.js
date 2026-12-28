@@ -1,8 +1,11 @@
 // Rendu SVG côté serveur : mêmes couleurs, polices et règles que .github/scripts/profil.py.
 import themes from './themes.json' with { type: 'json' };
+import police from './police.json' with { type: 'json' };
 import { traduitSvg } from './langue.js';
 export const SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif";
 export const MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace";
+export const DISPLAY = `'Bricolage Grotesque', ${SANS}`; // titres, police intégrée aux images
+export const POLICE = police.woff2;
 
 export const PAL = {
   dark: { bg: '#0B1220', panel: '#0F1729', panel2: '#131D33', line: '#22304D', grid: '#1A2742', text: '#EEF3FA',
@@ -28,6 +31,7 @@ export const CASES = COLS * ROWS;
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function t(x, y, s, size, fill, weight = 400, font = SANS, anchor = 'start', extra = '') {
+  if (weight === 800 && font === SANS) font = DISPLAY;
   const a = anchor !== 'start' ? ` text-anchor="${anchor}"` : '';
   return `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}"${a}${extra}>${esc(s)}</text>`;
 }
@@ -38,19 +42,15 @@ export const BASE_CSS = `.up{animation:up .8s cubic-bezier(.2,.8,.2,1) both}
 .pulse{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}`;
 
 export function svg(w, h, label, body, style = '', defs = '') {
+  if (body.includes('Bricolage')) style = `@font-face{font-family:'Bricolage Grotesque';font-weight:800;src:url(data:font/woff2;base64,${POLICE}) format('woff2')}${style}`;
   return traduitSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">
 <title>${esc(label)}</title><defs>${defs}</defs><style>${BASE_CSS}${style}${REDUCED}</style>${body}</svg>`);
 }
 
-export function cardBg(p, w, h, gx = '50%', gy = '50%') {
-  const defs = `<pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="${p.grid}"/></pattern>
-<radialGradient id="fd" cx="${gx}" cy="${gy}" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<mask id="m"><rect width="${w}" height="${h}" fill="url(#fd)"/></mask>
-<radialGradient id="gl" cx="${gx}" cy="${gy}" r="50%"><stop offset="0" stop-color="${p.orange}" stop-opacity="${p.glow}"/><stop offset="1" stop-color="${p.orange}" stop-opacity="0"/></radialGradient>
-<clipPath id="card"><rect width="${w}" height="${h}" rx="22"/></clipPath>`;
-  const body = `<g clip-path="url(#card)"><rect width="${w}" height="${h}" fill="${p.bg}"/><rect width="${w}" height="${h}" fill="url(#g)" mask="url(#m)"/><rect width="${w}" height="${h}" fill="url(#gl)"/></g>
-<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="21.5" fill="none" stroke="${p.line}"/>`;
-  return [defs, body];
+// un pan de mur uni, sans décor
+export function cardBg(p, w, h) {
+  return [`<clipPath id="card"><rect width="${w}" height="${h}" rx="28"/></clipPath>`,
+    `<rect width="${w}" height="${h}" rx="28" fill="${p.bg}"/><rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="27.5" fill="none" stroke="${p.line}"/>`];
 }
 
 export function relatif(iso, now = new Date()) {
@@ -111,14 +111,14 @@ export function renderMur(etat, mode, now = new Date(), theme) {
       bx += w;
       return r;
     }).join('')
-    : t(W - x0, gy + 70, 'choisis ta couleur ↓', 19, p.faint, 400, MONO, 'end');
+    : t(W - x0, gy + 70, 'choisis ta couleur ↓', 19, p.faint, 400, SANS, 'end');
   defs += `<linearGradient id="lu" x1="0" x2="1" y1="0" y2=".3"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <clipPath id="zone"><rect x="${x0}" y="${y0}" width="${COLS * (cell + gap) - gap}" height="${gy - y0}"/></clipPath>`;
   const total = etat.total;
   const body = `${bg}
 <g class="up"><circle class="pulse" cx="${x0 + 6}" cy="50" r="6" fill="${p.red}"/>
-${t(x0 + 22, 56, `EN DIRECT · LE MUR · COUCHE N°${etat.couche}`, 17, p.faint, 400, MONO, 'start', ' letter-spacing="2"')}
-${t(W - x0, 56, `${total} coup${total > 1 ? 's' : ''} de pinceau · ${n}/${CASES}`, 20, p.text, 700, MONO, 'end')}</g>
+${t(x0 + 22, 58, `La fresque, couche n°${etat.couche}`, 32, p.text, 800)}
+${t(W - x0, 56, `${total} coup${total > 1 ? 's' : ''} de pinceau · ${n}/${CASES}`, 21, p.muted, 400, SANS, 'end')}</g>
 ${cases.join('')}
 <g clip-path="url(#zone)"><rect class="lustre rm" x="${x0 - 400}" y="${y0}" width="300" height="${gy - y0}" fill="url(#lu)"/></g>
 <rect x="${x0}" y="${gy + 26}" width="${W - 2 * x0}" height="6" rx="3" fill="${p.panel2}"/>
@@ -152,15 +152,16 @@ ${frais ? '<rect class="frais rm" x="1" y="1" width="38" height="38" rx="7" fill
 // ──────────────────────────────────────────────────── terminal en direct ──
 export function renderTerminal(d, mode, theme) {
   const p = palette(mode, theme);
-  const W = 1200, H = 300;
+  const W = 1200, H = 338;
   const fs = 21, lh = 38, cw = 12.65, x0 = 40, ytop = 92;
-  const ok = (s) => (s.ok ? p.green : p.red);
+  const etat = (sites) => sites.flatMap((s) => [[`  ${s.nom.padEnd(14)}`, p.muted],
+    [(s.ok ? '● en ligne' : '● hors ligne').padEnd(12), s.ok ? p.green : p.red], [(s.ok ? `  ${s.ms} ms` : '').padEnd(12), p.text]]);
   const lines = [
     [['$ ', p.orange], ['date', p.text], ['  # heure de Paris, calculée à ton affichage', p.faint]],
     [[`  ${d.date}`, p.muted]],
-    [['$ ', p.orange], ['curl -s batipro mywattup', p.text], ['  # ping réel, à l’instant', p.faint]],
-    [['  Bâtipro   ', p.muted], [d.sites[0].ok ? '● en ligne' : '● hors ligne', ok(d.sites[0])], [d.sites[0].ok ? `  ${d.sites[0].ms} ms` : '', p.text],
-      ['     MyWattUp  ', p.muted], [d.sites[1].ok ? '● en ligne' : '● hors ligne', ok(d.sites[1])], [d.sites[1].ok ? `  ${d.sites[1].ms} ms` : '', p.text]],
+    [['$ ', p.orange], ['curl -s batipro mywattup postpilot passe-au-vert', p.text], ['  # ping réel, à l’instant', p.faint]],
+    etat(d.sites.slice(0, 2)),
+    etat(d.sites.slice(2)),
     [['$ ', p.orange], [d.salut, p.text]],
   ];
   const C = 12;
@@ -186,10 +187,10 @@ export function renderTerminal(d, mode, theme) {
 ${t(W / 2, 52, 'osman@chantier: ~ (en direct)', 16, p.faint, 400, MONO, 'middle')}
 <circle class="pulse" cx="${W - 120}" cy="46" r="5" fill="${p.red}"/>${t(W - 44, 52, 'LIVE', 15, p.red, 800, MONO, 'end', ' letter-spacing="2"')}
 <clipPath id="win"><rect x="20" y="20" width="${W - 40}" height="${H - 40}" rx="16"/></clipPath><g clip-path="url(#win)">${out.join('')}</g>
-<g class="rm" style="animation:cur ${C}s linear infinite" opacity="0"><rect class="blink" x="${x0 + (d.salut.length + 2) * cw + 4}" y="${ytop + 4 * lh - 21}" width="11" height="24" fill="${p.orange}"/></g>`;
+<g class="rm" style="animation:cur ${C}s linear infinite" opacity="0"><rect class="blink" x="${x0 + (d.salut.length + 2) * cw + 4}" y="${ytop + 5 * lh - 21}" width="11" height="24" fill="${p.orange}"/></g>`;
   kf.push(`@keyframes cur{0%,${pc(delay - 0.36)}{opacity:0}${pc(delay - 0.35)},${pc(C * 0.92)}{opacity:1}${pc(C * 0.93)},100%{opacity:0}}`);
   const style = `.blink{animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:0}}\n${kf.join('\n')}`;
-  const label = `Terminal en direct : ${d.date}. Bâtipro ${d.sites[0].ok ? `en ligne, ${d.sites[0].ms} ms` : 'hors ligne'} ; MyWattUp ${d.sites[1].ok ? `en ligne, ${d.sites[1].ms} ms` : 'hors ligne'}.`;
+  const label = `Terminal en direct : ${d.date}. ${d.sites.map((s) => `${s.nom} ${s.ok ? `en ligne, ${s.ms} ms` : 'hors ligne'}`).join(' ; ')}.`;
   return svg(W, H, label, body, style, defs);
 }
 
@@ -221,8 +222,8 @@ export function renderVues(v, mode, now = new Date(), theme) {
   digits.forEach((c, i) => {
     if (c === ' ') { x += 22; return; }
     const d = Number(c);
-    const col = Array.from({ length: 10 }, (_, k) => `<text x="${x}" y="${yb + k * L}" font-family="${MONO}" font-size="${fs}" font-weight="800" fill="${p.text}">${k}</text>`).join('');
-    odo.push(`<g clip-path="url(#od)"><g class="od" style="animation:o${i} ${(1.2 + i * 0.18).toFixed(2)}s ${(0.2 + i * 0.05).toFixed(2)}s cubic-bezier(.2,.9,.25,1) both">${col}</g></g>`);
+    const col = Array.from({ length: 10 }, (_, k) => `<text x="${x + dw / 2}" y="${yb + k * L}" text-anchor="middle" font-family="${DISPLAY}" font-size="${fs}" font-weight="800" fill="${p.text}">${k}</text>`).join('');
+    odo.push(`<g clip-path="url(#od)"><g class="od" style="transform:translateY(-${d * L}px);animation:o${i} ${(1.2 + i * 0.18).toFixed(2)}s ${(0.2 + i * 0.05).toFixed(2)}s cubic-bezier(.2,.9,.25,1) both">${col}</g></g>`);
     kf.push(`@keyframes o${i}{from{transform:translateY(0)}to{transform:translateY(-${d * L}px)}}`);
     x += dw;
   });
@@ -252,26 +253,26 @@ ${t(x0, 340, `☾ ${pd} % en mode sombre`, 19, p.muted, 400, SANS)}${t(x0 + tw, 
     const hh = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(d.le));
     return `n°${milliers(d.n)} · ${hh} · ${d.th === 'light' ? 'clair' : 'sombre'}`;
   });
-  const ligne = items.join('     ◆     ');
+  const ligne = items.join('     ·     ');
   const lw = Math.max(ligne.length * 10.4 + 60, 600);
   const ticker = items.length
     ? `<clipPath id="tk"><rect x="${gx}" y="284" width="${gw}" height="70"/></clipPath><g clip-path="url(#tk)">
-${t(gx, 306, 'DERNIÈRES VISITES (ANONYMES)', 14, p.faint, 400, MONO, 'start', ' letter-spacing="2"')}
-<g class="tick rm">${t(gx, 338, `${ligne}     ◆     `, 17, p.muted, 400, MONO, 'start', ' xml:space="preserve"')}${t(gx + lw, 338, ligne, 17, p.muted, 400, MONO, 'start', ' xml:space="preserve"')}</g></g>`
+${t(gx, 306, 'Dernières visites, anonymes', 18, p.muted)}
+<g class="tick rm">${t(gx, 338, `${ligne}     ·     `, 17, p.muted, 400, SANS, 'start', ' xml:space="preserve"')}${t(gx + lw, 338, ligne, 17, p.muted, 400, SANS, 'start', ' xml:space="preserve"')}</g></g>`
     : '';
   const prec = precedente ? `La visite d’avant : ${relatif(precedente, now)}` : 'Tu ouvres le compteur !';
   const defs = `${defs0}<clipPath id="od"><rect x="${x0 - 4}" y="${yb - fs + 12}" width="${odoW + 8}" height="${L - 6}"/></clipPath>`;
   const body = `${bg}
 <g class="up"><circle class="pulse" cx="${x0 + 6}" cy="50" r="6" fill="${p.red}"/>
-${t(x0 + 22, 56, 'EN DIRECT · VISITES DU PROFIL', 17, p.faint, 400, MONO, 'start', ' letter-spacing="2"')}
-${t(W - 40, 56, 'tableau de bord complet →', 18, p.orange, 700, MONO, 'end')}</g>
+${t(x0 + 22, 58, 'Visites du profil', 32, p.text, 800)}
+${t(W - 40, 56, 'Tableau de bord complet →', 20, p.orange, 700, SANS, 'end')}</g>
 ${odo.join('')}
 <g class="up" style="animation-delay:1s">${t(x0, 246, 'Tu es la visite ', 24, p.muted, 400, SANS)}<text x="${x0 + 164}" y="246" font-family="${SANS}" font-size="24" font-weight="800" fill="${p.orange}">n°${esc(milliers(numero))}</text>
 ${t(x0, 280, prec, 19, p.faint, 400, SANS)}</g>
 ${blocTheme}
-${t(gx, 92, '30 DERNIERS JOURS', 14, p.faint, 400, MONO, 'start', ' letter-spacing="2"')}
-${t(gx + gw, 92, `record ${etat.record.n}/jour`, 16, p.faint, 400, MONO, 'end')}
-${t(gx, gyb + 30, `${auj} aujourd’hui`, 17, p.orange, 700, MONO)}${t(gx + gw, gyb + 30, `${sur30} visite${sur30 > 1 ? 's' : ''} sur 30 jours`, 17, p.muted, 400, MONO, 'end')}
+${t(gx, 92, '30 derniers jours', 18, p.muted)}
+${t(gx + gw, 92, `record ${etat.record.n}/jour`, 16, p.faint, 400, SANS, 'end')}
+${t(gx, gyb + 30, `${auj} aujourd’hui`, 17, p.orange, 700, SANS)}${t(gx + gw, gyb + 30, `${sur30} visite${sur30 > 1 ? 's' : ''} sur 30 jours`, 17, p.muted, 400, SANS, 'end')}
 <line x1="${gx}" y1="${gyb + 0.5}" x2="${gx + gw}" y2="${gyb + 0.5}" stroke="${p.line}"/>
 ${barres}
 ${ticker}`;
