@@ -10,11 +10,11 @@ import { renderStats, renderVille, renderRouleau } from '../lib/gh-cartes.js';
 import { renderSucces, renderFeuille } from '../lib/extras.js';
 import { stats as statsVues } from '../lib/vues.js';
 import { charge as chargeMur, chargeMemo } from '../lib/etat.js';
-import { renderPixel, CASES } from '../lib/rendu.js';
+import { renderPixel, CASES, POLICE } from '../lib/rendu.js';
 import { litReactions } from '../lib/reactions.js';
 import { gabaritTheme, recoloreSvg } from '../lib/theme-images.js';
 
-const NOMS = new Set(['hero', 'archi', 'parcours', 'pied', 'projet-batipro', 'projet-mywattup',
+const NOMS = new Set(['hero', 'archi', 'parcours', 'pied', 'projet-batipro', 'projet-mywattup', 'projet-postpilot', 'projet-passeauvert',
   'titre-01', 'titre-02', 'titre-03', 'titre-04', 'titre-05', 'titre-06',
   'reaction-feu', 'reaction-bravo', 'reaction-wow', 'reaction-idee', 'reaction-peinture']);
 const DYN = { stats: renderStats, ville: renderVille, rouleau: renderRouleau, feuille: renderFeuille };
@@ -23,7 +23,7 @@ const rien = (e) => { console.error('[img]', e); return null; };
 // chiffres des succès : stats GitHub + compteurs du profil (visites, mur, réactions)
 async function chiffresSucces() {
   const [d, v, mur, re] = await Promise.all([donneesGitHub().catch(rien), statsVues().catch(rien), chargeMur().catch(rien), litReactions().catch(rien)]);
-  return { saas: 2, commits: d?.commits, total: d?.total, prs: d?.prs, record: d?.record, visites: v?.total, mur: mur?.total, reactions: re?.total };
+  return { saas: 4, commits: d?.commits, total: d?.total, prs: d?.prs, record: d?.record, visites: v?.total, mur: mur?.total, reactions: re?.total };
 }
 const VERSION = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'local').slice(0, 10);
 
@@ -79,7 +79,7 @@ export default async function handler(req, res) {
     // le fichier statique est servi (et mis en cache) par le CDN de Vercel
     const r = await fetch(`https://${req.headers.host}${chemin}`, { signal: AbortSignal.timeout(5000) });
     if (!r.ok) throw new Error(`image ${r.status}`);
-    let svg = recoloreSvg(await r.text(), theme, mode);
+    let svg = recoloreSvg(await r.text(), theme, mode).replace('__POLICE__', POLICE);
     const trous = [...new Set([...svg.matchAll(/__CAPTURE:([\w.-]+)__/g)].map((m) => m[1]))];
     for (const f of trous) svg = svg.split(`__CAPTURE:${f}__`).join(await capture(req.headers.host, f));
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');

@@ -1,18 +1,20 @@
-// GET /terminal.svg?theme=dark|light : heure de Paris et ping réel des deux SaaS, à chaque affichage.
+// GET /terminal.svg?theme=dark|light : heure de Paris et ping réel des quatre SaaS, à chaque affichage.
 import { themeActuel } from '../lib/theme.js';
 import { avecLangue } from '../lib/langue.js';
 import { renderTerminal } from '../lib/rendu.js';
 
-const SITES = ['https://batipro-ten.vercel.app', 'https://mywattup.app'];
+import { SITES } from '../lib/live.js';
+import { NOMS_SAAS } from '../lib/cartes.js';
 
-async function ping(url) {
+async function ping([cle, url]) {
+  const nom = NOMS_SAAS[cle];
   const t0 = performance.now();
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'mmr45-profil-terminal' } });
     await r.arrayBuffer();
-    return { ok: r.status >= 200 && r.status < 400, ms: Math.round(performance.now() - t0) };
+    return { nom, ok: r.status >= 200 && r.status < 400, ms: Math.round(performance.now() - t0) };
   } catch {
-    return { ok: false, ms: 0 };
+    return { nom, ok: false, ms: 0 };
   }
 }
 
@@ -31,7 +33,7 @@ function salut(h, en) {
 
 export default async function handler(req, res) {
   const now = new Date();
-  const sites = await Promise.all(SITES.map(ping));
+  const sites = await Promise.all(Object.entries(SITES).map(ping));
   const date = new Intl.DateTimeFormat(req.query.lang === 'en' ? 'en-GB' : 'fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).formatToParts(now).find((x) => x.type === 'hour').value);
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');

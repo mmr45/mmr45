@@ -1,88 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-label="Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, MyWattUp en ligne en septembre 2026.">
-<title>Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, MyWattUp en ligne en septembre 2026.</title>
-<defs>
-  <pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#E1ECDD"/></pattern>
-  <radialGradient id="fd" cx="85%" cy="40%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <mask id="m"><rect width="1200" height="330" fill="url(#fd)"/></mask>
-  <radialGradient id="gl" cx="85%" cy="40%" r="50%"><stop offset="0" stop-color="#4F7F12" stop-opacity=".12"/><stop offset="1" stop-color="#4F7F12" stop-opacity="0"/></radialGradient>
-  <clipPath id="card"><rect width="1200" height="330" rx="22"/></clipPath><linearGradient id="tl" gradientUnits="userSpaceOnUse" x1="150" x2="990" y1="0" y2="0"><stop offset="0" stop-color="#24786A"/><stop offset="1" stop-color="#4F7F12"/></linearGradient></defs>
-<style>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-label="Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, MyWattUp en septembre 2026, PostPilot et Passe au Vert en décembre 2026.">
+<title>Parcours : apprenti peintre en alternance de 2024 à 2026, CAP Peinture obtenu avec mention en 2026, Bâtipro en ligne en juillet 2026, MyWattUp en septembre 2026, PostPilot et Passe au Vert en décembre 2026.</title>
+<defs><clipPath id="card"><rect width="1200" height="500" rx="28"/></clipPath><clipPath id="r0"><rect class="r r0" x="48" y="62" width="1104" height="20"/></clipPath><clipPath id="r1"><rect class="r r1" x="48" y="282" width="1104" height="20"/></clipPath></defs>
+<style>@font-face{font-family:'Bricolage Grotesque';font-weight:800;src:url(data:font/woff2;base64,__POLICE__) format('woff2')}
 .up{animation:up .8s cubic-bezier(.2,.8,.2,1) both}
 @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .pulse{animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
-
-.draw{stroke-dasharray:100 100;animation:draw 10s .2s infinite both}
-@keyframes draw{0%{stroke-dashoffset:100;animation-timing-function:cubic-bezier(.6,0,.3,1)}22%,88%{stroke-dashoffset:0}97%,100%{stroke-dashoffset:-100}}
-.pop{transform-box:fill-box;transform-origin:center;animation:pop 10s infinite}
-@keyframes pop{0%{transform:scale(0)}4%{transform:scale(1.3)}6%,88%{transform:scale(1)}95%,100%{transform:scale(0)}}
-.ring{transform-box:fill-box;transform-origin:center;animation:ring 2s 2.4s ease-out infinite}
-@keyframes ring{from{transform:scale(1);opacity:.8}to{transform:scale(2.4);opacity:0}}
-@media (prefers-reduced-motion: reduce){*{animation:none!important}.rm{display:none}}</style>
-
-<g clip-path="url(#card)">
-  <rect width="1200" height="330" fill="#F3F8F1"/>
-  <rect width="1200" height="330" fill="url(#g)" mask="url(#m)"/>
-  <rect width="1200" height="330" fill="url(#gl)"/>
-</g>
-<rect x=".5" y=".5" width="1199" height="329" rx="21.5" fill="none" stroke="#D4E3D0"/>
-<path class="draw" pathLength="100" d="M150 128H990" stroke="url(#tl)" stroke-width="5" stroke-linecap="round"/>
-<path d="M1016 128H1172" stroke="#4F7F12" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" opacity=".6"/>
-<text x="1172" y="112" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace" font-size="17" font-weight="400" fill="#97AC9C" text-anchor="end">la suite…</text>
-<g class="up" style="animation-delay:0.30s">
-  <rect x="72" y="56" width="156" height="34" rx="17" fill="#24786A" fill-opacity=".14"/>
-  <text x="150" y="79" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace" font-size="17" font-weight="700" fill="#24786A" text-anchor="middle" letter-spacing="1">2024 → 2026</text>
-</g>
-<g class="pop" style="animation-delay:0.50s">
-  <circle cx="150" cy="128" r="15" fill="#F3F8F1" stroke="#24786A" stroke-width="4"/>
-  <circle cx="150" cy="128" r="6" fill="#24786A"/>
-</g>
-
-<g class="up" style="animation-delay:0.60s">
-  <text x="150" y="192" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="27" font-weight="800" fill="#13261A" text-anchor="middle">Apprenti peintre</text>
-  <text x="150" y="228" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">en alternance,</text>
-  <text x="150" y="256" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">sur les chantiers</text>
-</g>
-<g class="up" style="animation-delay:0.75s">
-  <rect x="392" y="56" width="76" height="34" rx="17" fill="#24786A" fill-opacity=".14"/>
-  <text x="430" y="79" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace" font-size="17" font-weight="700" fill="#24786A" text-anchor="middle" letter-spacing="1">2026</text>
-</g>
-<g class="pop" style="animation-delay:0.95s">
-  <circle cx="430" cy="128" r="15" fill="#F3F8F1" stroke="#24786A" stroke-width="4"/>
-  <circle cx="430" cy="128" r="6" fill="#24786A"/>
-</g>
-
-<g class="up" style="animation-delay:1.05s">
-  <text x="430" y="192" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="27" font-weight="800" fill="#13261A" text-anchor="middle">CAP Peinture</text>
-  <text x="430" y="228" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">obtenu</text>
-  <text x="430" y="256" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">avec mention</text>
-</g>
-<g class="up" style="animation-delay:1.20s">
-  <rect x="626" y="56" width="168" height="34" rx="17" fill="#24786A" fill-opacity=".14"/>
-  <text x="710" y="79" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace" font-size="17" font-weight="700" fill="#24786A" text-anchor="middle" letter-spacing="1">JUILLET 2026</text>
-</g>
-<g class="pop" style="animation-delay:1.40s">
-  <circle cx="710" cy="128" r="15" fill="#F3F8F1" stroke="#24786A" stroke-width="4"/>
-  <circle cx="710" cy="128" r="6" fill="#24786A"/>
-</g>
-
-<g class="up" style="animation-delay:1.50s">
-  <text x="710" y="192" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="27" font-weight="800" fill="#13261A" text-anchor="middle">Bâtipro en ligne</text>
-  <text x="710" y="228" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">seul, du 1er fichier</text>
-  <text x="710" y="256" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">au paiement Stripe</text>
-</g>
-<g class="up" style="animation-delay:1.65s">
-  <rect x="918" y="56" width="145" height="34" rx="17" fill="#4F7F12" fill-opacity=".14"/>
-  <text x="990" y="79" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', 'DejaVu Sans Mono', Menlo, monospace" font-size="17" font-weight="700" fill="#4F7F12" text-anchor="middle" letter-spacing="1">SEPT. 2026</text>
-</g>
-<g class="pop" style="animation-delay:1.85s">
-  <circle cx="990" cy="128" r="15" fill="#F3F8F1" stroke="#4F7F12" stroke-width="4"/>
-  <circle cx="990" cy="128" r="6" fill="#4F7F12"/>
-</g>
-<circle class="ring rm" cx="990" cy="128" r="15" fill="none" stroke="#4F7F12" stroke-width="2"/>
-<g class="up" style="animation-delay:1.95s">
-  <text x="990" y="192" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="27" font-weight="800" fill="#13261A" text-anchor="middle">MyWattUp en ligne</text>
-  <text x="990" y="228" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">sommeil, sport,</text>
-  <text x="990" y="256" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="21" font-weight="400" fill="#4A6652" text-anchor="middle">nutrition</text>
-</g>
+.r0{animation:r0 13.0s infinite}@keyframes r0{0%,2.31%{transform:scaleX(0);animation-timing-function:linear}20.77%,93.85%{transform:none;animation-timing-function:ease-in}99.23%,100%{transform:scaleX(0)}}.m0{animation:m0 13.0s infinite}@keyframes m0{0%,2.31%{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}6.15%,93.85%{transform:none}99.23%,100%{transform:scale(.5)}}.m1{animation:m1 13.0s infinite}@keyframes m1{0%,8.59%{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}12.43%,93.85%{transform:none}99.23%,100%{transform:scale(.5)}}.m2{animation:m2 13.0s infinite}@keyframes m2{0%,14.87%{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}18.71%,93.85%{transform:none}99.23%,100%{transform:scale(.5)}}.r1{animation:r1 13.0s infinite}@keyframes r1{0%,21.54%{transform:scaleX(0);animation-timing-function:linear}40.00%,93.85%{transform:none;animation-timing-function:ease-in}99.23%,100%{transform:scaleX(0)}}.m3{animation:m3 13.0s infinite}@keyframes m3{0%,21.54%{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}25.38%,93.85%{transform:none}99.23%,100%{transform:scale(.5)}}.m4{animation:m4 13.0s infinite}@keyframes m4{0%,27.82%{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}31.66%,93.85%{transform:none}99.23%,100%{transform:scale(.5)}}.m5{animation:m5 13.0s infinite}@keyframes m5{0%,34.10%{transform:scale(.5);animation-timing-function:cubic-bezier(.3,1.8,.5,1)}37.94%,93.85%{transform:none}99.23%,100%{transform:scale(.5)}}.r{transform-box:fill-box;transform-origin:left}.m{transform-box:fill-box;transform-origin:center}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rm{display:none}}</style>
+<rect width="1200" height="500" rx="28" fill="#F3F8F1"/><rect x=".5" y=".5" width="1199" height="499" rx="27.5" fill="none" stroke="#D4E3D0"/><rect x="48" y="67" width="1104" height="10" rx="5" fill="#D4E3D0"/><g clip-path="url(#r0)"><rect x="48" y="67" width="1104" height="10" rx="5" fill="#4F7F12"/></g><g class="m m0"><rect x="48" y="53" width="38" height="38" rx="11" fill="#4F7F12" stroke="#F3F8F1" stroke-width="6"/></g><g class="up" style="animation-delay:0.15s"><text x="48" y="132" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#4A6652">2024 à 2026</text><text x="48" y="176" font-family="'Bricolage Grotesque', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="38" font-weight="800" fill="#13261A">Apprenti peintre</text><text x="48" y="212" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="25" font-weight="400" fill="#4A6652">en alternance, sur chantier</text></g><g class="m m1"><rect x="424" y="53" width="38" height="38" rx="11" fill="#4F7F12" stroke="#F3F8F1" stroke-width="6"/></g><g class="up" style="animation-delay:0.23s"><text x="424" y="132" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#4A6652">2026</text><text x="424" y="176" font-family="'Bricolage Grotesque', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="38" font-weight="800" fill="#13261A">CAP Peinture</text><text x="424" y="212" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="25" font-weight="400" fill="#4A6652">obtenu avec mention</text></g><g class="m m2"><rect x="800" y="53" width="38" height="38" rx="11" fill="#2B55E0" stroke="#F3F8F1" stroke-width="6"/></g><g class="up" style="animation-delay:0.31s"><text x="800" y="132" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#4A6652">Juillet 2026</text><text x="800" y="176" font-family="'Bricolage Grotesque', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="38" font-weight="800" fill="#13261A">Bâtipro</text><text x="800" y="212" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="25" font-weight="400" fill="#4A6652">mon premier SaaS en ligne</text></g><rect x="48" y="287" width="1104" height="10" rx="5" fill="#D4E3D0"/><g clip-path="url(#r1)"><rect x="48" y="287" width="1104" height="10" rx="5" fill="#4F7F12"/></g><g class="m m3"><rect x="48" y="273" width="38" height="38" rx="11" fill="#D4FF3F" stroke="#F3F8F1" stroke-width="6"/></g><g class="up" style="animation-delay:0.39s"><text x="48" y="352" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#4A6652">Septembre 2026</text><text x="48" y="396" font-family="'Bricolage Grotesque', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="38" font-weight="800" fill="#13261A">MyWattUp</text><text x="48" y="432" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="25" font-weight="400" fill="#4A6652">sommeil, sport, nutrition</text></g><g class="m m4"><rect x="424" y="273" width="38" height="38" rx="11" fill="#6C59F2" stroke="#F3F8F1" stroke-width="6"/></g><g class="up" style="animation-delay:0.47s"><text x="424" y="352" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#4A6652">Décembre 2026</text><text x="424" y="396" font-family="'Bricolage Grotesque', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="38" font-weight="800" fill="#13261A">PostPilot</text><text x="424" y="432" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="25" font-weight="400" fill="#4A6652">la publication automatique</text></g><g class="m m5"><rect x="800" y="273" width="38" height="38" rx="11" fill="#0A7748" stroke="#F3F8F1" stroke-width="6"/></g><g class="up" style="animation-delay:0.55s"><text x="800" y="352" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="24" font-weight="400" fill="#4A6652">Décembre 2026</text><text x="800" y="396" font-family="'Bricolage Grotesque', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="38" font-weight="800" fill="#13261A">Passe au Vert</text><text x="800" y="432" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, Arial, sans-serif" font-size="25" font-weight="400" fill="#4A6652">la préparation au permis</text></g>
 </svg>

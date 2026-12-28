@@ -1,7 +1,7 @@
 // Cartes dessinées à partir des vraies données GitHub, aux couleurs du thème choisi :
 //   renderStats : contributions, commits, PR, série de jours, langages
 //   renderVille : la grille des contributions en ville 3D animée
-import { palette, t, svg, cardBg, MONO, SANS, milliers } from './rendu.js';
+import { palette, t, svg, cardBg, SANS, milliers } from './rendu.js';
 
 const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 export function mix(a, b, k) {
@@ -11,27 +11,27 @@ export function mix(a, b, k) {
 
 const TXT = {
   fr: {
-    titreStats: '📊 STATS GITHUB · 12 DERNIERS MOIS', contributions: 'contributions', commits: 'commits', prs: 'pull requests',
+    titreStats: 'Mes 12 derniers mois sur GitHub', contributions: 'contributions', commits: 'commits', prs: 'pull requests',
     actifs: 'jours actifs', serie: 'jours de suite', serie1: 'jour de suite', record: (n) => `record : ${n} jour${n > 1 ? 's' : ''}`,
-    langages: 'LANGAGES', semaines: 'contributions par semaine', attente: 'Les données arrivent : elles sont recalculées chaque nuit.',
-    titreVille: '🏙️ MA VILLE DE CODE', sousVille: 'une tour = un jour · sa hauteur = mes contributions ce jour-là',
+    langages: 'Langages', semaines: 'contributions par semaine', attente: 'Les données arrivent : elles sont recalculées chaque nuit.',
+    titreVille: 'Ma ville de code', sousVille: 'une tour = un jour · sa hauteur = mes contributions ce jour-là',
     plusHaute: (j, n) => `plus haute tour : ${j} · ${n}`, aujourdhui: "aujourd'hui",
     mois: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
     maj: (m) => (m < 60 ? `mis à jour il y a ${m} min` : m < 1440 ? `mis à jour il y a ${Math.floor(m / 60)} h` : `mis à jour il y a ${Math.floor(m / 1440)} j`),
     autres: 'Autres',
-    titreRouleau: '🎨 MON MUR DE CODE', sousRouleau: 'un coup de rouleau sur mes 12 derniers mois · une case = un jour',
+    titreRouleau: 'Mon mur de code', sousRouleau: 'un coup de rouleau sur mes 12 derniers mois · une case = un jour',
     moins: 'moins', plus: 'plus',
   },
   en: {
-    titreStats: '📊 GITHUB STATS · LAST 12 MONTHS', contributions: 'contributions', commits: 'commits', prs: 'pull requests',
+    titreStats: 'My last 12 months on GitHub', contributions: 'contributions', commits: 'commits', prs: 'pull requests',
     actifs: 'active days', serie: 'day streak', serie1: 'day streak', record: (n) => `best: ${n} day${n > 1 ? 's' : ''}`,
-    langages: 'LANGUAGES', semaines: 'contributions per week', attente: 'Data is on its way: it is recomputed every night.',
-    titreVille: '🏙️ MY CODE CITY', sousVille: 'one tower = one day · its height = my contributions that day',
+    langages: 'Languages', semaines: 'contributions per week', attente: 'Data is on its way: it is recomputed every night.',
+    titreVille: 'My code city', sousVille: 'one tower = one day · its height = my contributions that day',
     plusHaute: (j, n) => `tallest tower: ${j} · ${n}`, aujourdhui: 'today',
     mois: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     maj: (m) => (m < 60 ? `updated ${m} min ago` : m < 1440 ? `updated ${Math.floor(m / 60)} h ago` : `updated ${Math.floor(m / 1440)} d ago`),
     autres: 'Other',
-    titreRouleau: '🎨 MY CODE WALL', sousRouleau: 'one roller stroke over my last 12 months · one square = one day',
+    titreRouleau: 'My code wall', sousRouleau: 'one roller stroke over my last 12 months · one square = one day',
     moins: 'less', plus: 'more',
   },
 };
@@ -40,7 +40,7 @@ const dateCourte = (iso, L) => { const [, m, d] = iso.split('-').map(Number); re
 
 function vide(p, W, H, L, titre) {
   const [defs, bg] = cardBg(p, W, H);
-  return svg(W, H, titre, `${bg}${t(40, 58, titre, 15, p.orange, 800, MONO, 'start', ' letter-spacing="1.5"')}
+  return svg(W, H, titre, `${bg}${t(40, 66, titre, 32, p.text, 800)}
 ${t(W / 2, H / 2 + 8, L.attente, 22, p.muted, 400, SANS, 'middle')}`, '', defs);
 }
 
@@ -59,7 +59,7 @@ export function renderStats(d, mode, theme, lang = 'fr', now = new Date()) {
     return `<g class="up" style="animation-delay:${0.35 + i * 0.12}s">
   <rect x="${x}" y="236" width="160" height="88" rx="16" fill="${p.panel}" stroke="${p.line}"/>
   ${t(x + 20, 282, milliers(n ?? 0), 34, p.text, 800)}
-  ${t(x + 20, 308, lab, 15, p.muted, 400, MONO)}
+  ${t(x + 20, 308, lab, 15, p.muted, 400, SANS)}
 </g>`;
   }).join('');
 
@@ -72,8 +72,8 @@ export function renderStats(d, mode, theme, lang = 'fr', now = new Date()) {
     stroke-dasharray="${(circ * Math.max(part, 0.02)).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>
   <g class="flamme"><text x="${cx}" y="${cy - 24}" font-size="30" text-anchor="middle" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">🔥</text></g>
   ${t(cx, cy + 24, String(d.serie ?? 0), 50, p.text, 800, SANS, 'middle')}
-  ${t(cx, cy + 50, d.serie === 1 ? L.serie1 : L.serie, 14, p.muted, 400, MONO, 'middle')}
-  ${t(cx, cy + r + 44, L.record(d.record ?? 0), 16, p.orange, 700, MONO, 'middle')}
+  ${t(cx, cy + 50, d.serie === 1 ? L.serie1 : L.serie, 14, p.muted, 400, SANS, 'middle')}
+  ${t(cx, cy + r + 44, L.record(d.record ?? 0), 16, p.orange, 700, SANS, 'middle')}
 </g>`;
 
   // langages aux couleurs du thème
@@ -85,7 +85,7 @@ export function renderStats(d, mode, theme, lang = 'fr', now = new Date()) {
     const nom = l.nom === 'Autres' ? L.autres : l.nom;
     return `<g class="up" style="animation-delay:${0.6 + i * 0.1}s">
   ${t(lx, y, nom, 17, p.text, 600)}
-  ${t(lx + lw, y, `${(l.part * 100).toFixed(1)} %`, 15, p.muted, 400, MONO, 'end')}
+  ${t(lx + lw, y, `${(l.part * 100).toFixed(1)} %`, 15, p.muted, 400, SANS, 'end')}
   <rect x="${lx}" y="${y + 9}" width="${lw}" height="8" rx="4" fill="${p.panel2}"/>
   <rect class="bar" style="animation-delay:${0.8 + i * 0.1}s" x="${lx}" y="${y + 9}" width="${Math.max(lw * l.part, 8).toFixed(1)}" height="8" rx="4" fill="${c}"/>
 </g>`;
@@ -100,22 +100,22 @@ export function renderStats(d, mode, theme, lang = 'fr', now = new Date()) {
   const ligne = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
   const courbe = pts.length > 1 ? `<path d="${ligne}L${sx + sw} ${sy + sh}L${sx} ${sy + sh}z" fill="url(#aire)"/>
 <path class="trace" pathLength="100" d="${ligne}" fill="none" stroke="${p.orange}" stroke-width="2.5" stroke-linejoin="round"/>
-${t(sx + sw + 16, sy + sh - 4, L.semaines, 14, p.faint, 400, MONO)}` : '';
+${t(sx + sw + 16, sy + sh - 4, L.semaines, 14, p.faint, 400, SANS)}` : '';
 
   const defs = defs0 + `<linearGradient id="arc" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${p.orange}"/><stop offset="1" stop-color="${p.blue}"/></linearGradient>
 <linearGradient id="aire" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${p.orange}" stop-opacity=".35"/><stop offset="1" stop-color="${p.orange}" stop-opacity="0"/></linearGradient>`;
   const body = `${bg}
 <g class="up">
-  ${t(40, 58, L.titreStats, 15, p.orange, 800, MONO, 'start', ' letter-spacing="1.5"')}
-  ${t(W - 40, 58, maj, 14, p.faint, 400, MONO, 'end')}
+  ${t(40, 66, L.titreStats, 32, p.text, 800)}
+  ${t(W - 40, 58, maj, 15, p.faint, 400, SANS, 'end')}
 </g>
 <g class="up" style="animation-delay:.15s">
   ${t(36, 178, milliers(d.total ?? 0), 104, p.text, 800, SANS, 'start', ' letter-spacing="-3"')}
-  ${t(42, 212, L.contributions, 20, p.muted, 400, MONO)}
+  ${t(42, 212, L.contributions, 20, p.muted, 400, SANS)}
 </g>
 ${tuiles}
 ${anneau}
-${t(lx, 86, L.langages, 14, p.faint, 800, MONO, 'start', ' letter-spacing="1.5"')}
+${t(lx, 86, L.langages, 20, p.muted)}
 ${barres}
 ${courbe}`;
   const style = `.arc{animation:arc 10s cubic-bezier(.6,0,.2,1) infinite}
@@ -178,7 +178,7 @@ export function renderVille(d, mode, theme, lang = 'fr', now = new Date()) {
     const m = Number(c[0].slice(5, 7)) - 1;
     if (m !== moisPrec && w > 0) {
       const x = ox + w * ax + 7 * bx, y = oy + w * ay + 7 * by + 22;
-      reperes.push(t(x, y, L.mois[m], 13, p.faint, 400, MONO));
+      reperes.push(t(x, y, L.mois[m], 13, p.faint, 400, SANS));
     }
     moisPrec = m;
   }
@@ -190,16 +190,16 @@ export function renderVille(d, mode, theme, lang = 'fr', now = new Date()) {
   const balise = `<g class="rm">
   <line x1="${hx}" y1="${hy - hd}" x2="${hx}" y2="${hy - hd - 46}" stroke="${p.orange}" stroke-width="2" stroke-dasharray="3 4"/>
   <circle class="ping" cx="${hx}" cy="${hy - hd - 52}" r="6" fill="${p.orange}"/>
-  ${t(hx - 12, hy - hd - 47, L.aujourdhui, 13, p.orange, 700, MONO, 'end')}
+  ${t(hx - 12, hy - hd - 47, L.aujourdhui, 16, p.orange, 700, SANS, 'end', ` paint-order="stroke" stroke="${p.bg}" stroke-width="6" stroke-linejoin="round"`)}
 </g>`;
 
   const meilleur = d.meilleur;
   const body = `${bg}
 <g class="up">
-  ${t(40, 58, L.titreVille, 15, p.orange, 800, MONO, 'start', ' letter-spacing="1.5"')}
-  ${t(40, 86, L.sousVille, 16, p.muted, 400, SANS)}
-  ${t(W - 40, 58, `${milliers(d.total ?? 0)} contributions`, 22, p.text, 800, SANS, 'end')}
-  ${meilleur ? t(W - 40, 86, L.plusHaute(dateCourte(meilleur.date, L), meilleur.n), 15, p.faint, 400, MONO, 'end') : ''}
+  ${t(40, 66, L.titreVille, 32, p.text, 800)}
+  ${t(40, 98, L.sousVille, 16, p.muted, 400, SANS)}
+  ${t(W - 40, 66, `${milliers(d.total ?? 0)} contributions`, 22, p.text, 800, SANS, 'end')}
+  ${meilleur ? t(W - 40, 98, L.plusHaute(dateCourte(meilleur.date, L), meilleur.n), 15, p.faint, 400, SANS, 'end') : ''}
 </g>
 <g>${tours}</g>
 ${reperes.join('')}
@@ -246,7 +246,7 @@ export function renderRouleau(d, mode, theme, lang = 'fr') {
     const c = jours[w * 7 - premier];
     if (!c) continue;
     const m = Number(c[0].slice(5, 7)) - 1;
-    if (m !== moisPrec && moisPrec !== -1) reperes += t(ox + w * S, oy + gh + 26, L.mois[m], 13, p.faint, 400, MONO);
+    if (m !== moisPrec && moisPrec !== -1) reperes += t(ox + w * S, oy + gh + 26, L.mois[m], 13, p.faint, 400, SANS);
     moisPrec = m;
   }
   const legende = niveaux.map((c, i) => `<rect x="${W - 40 - 44 - (5 - i) * S}" y="${H - 44}" width="${C}" height="${C}" rx="4" fill="${c}"/>`).join('');
@@ -263,14 +263,14 @@ export function renderRouleau(d, mode, theme, lang = 'fr') {
   const defs = defs0 + `<clipPath id="frais"><rect class="frais" x="${ox - 6}" y="${oy - 6}" width="${gw + 12}" height="${gh + 12}"/></clipPath>`;
   const body = `${bg}
 <g class="up">
-  ${t(40, 58, L.titreRouleau, 15, p.orange, 800, MONO, 'start', ' letter-spacing="1.5"')}
-  ${t(40, 86, L.sousRouleau, 16, p.muted, 400, SANS)}
-  ${t(W - 40, 58, `${milliers(d.total ?? 0)} contributions`, 22, p.text, 800, SANS, 'end')}
+  ${t(40, 66, L.titreRouleau, 32, p.text, 800)}
+  ${t(40, 98, L.sousRouleau, 16, p.muted, 400, SANS)}
+  ${t(W - 40, 66, `${milliers(d.total ?? 0)} contributions`, 22, p.text, 800, SANS, 'end')}
 </g>
 <g>${brut}</g>
 <g class="peint" clip-path="url(#frais)">${peint}</g>
 ${reperes}
-${t(W - 40 - 44 - 5 * S - 8, H - 31, L.moins, 13, p.faint, 400, MONO, 'end')}${legende}${t(W - 40 - 44 + 4, H - 31, L.plus, 13, p.faint, 400, MONO)}
+${t(W - 40 - 44 - 5 * S - 8, H - 31, L.moins, 13, p.faint, 400, SANS, 'end')}${legende}${t(W - 40 - 44 + 4, H - 31, L.plus, 13, p.faint, 400, SANS)}
 ${rouleau}`;
   // même durée et même courbe pour le masque et le rouleau : le bord peint suit le manchon
   const style = `.frais{transform-box:fill-box;transform-origin:left;animation:frais 12s linear infinite}

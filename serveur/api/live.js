@@ -1,4 +1,4 @@
-// GET /live.svg?theme=dark|light : la carte « En direct ». Les deux sites sont mesurés à chaque
+// GET /live.svg?theme=dark|light : la carte « En direct ». Les quatre sites sont mesurés à chaque
 // affichage ; l'historique 24 h est tenu dans Blob (une mesure gardée toutes les 15 min).
 import { themeActuel } from '../lib/theme.js';
 import { avecLangue } from '../lib/langue.js';

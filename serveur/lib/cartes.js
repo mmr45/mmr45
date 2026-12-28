@@ -1,5 +1,5 @@
 // Cartes dynamiques supplémentaires : réactions des visiteurs et « En direct ».
-import { MONO, SANS, cardBg, esc, palette, relatif, svg, t } from './rendu.js';
+import { DISPLAY, SANS, cardBg, esc, palette, relatif, svg, t } from './rendu.js';
 import { ORDRE_REACTIONS, REACTIONS } from './reactions.js';
 
 const EMOJI = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
@@ -26,7 +26,7 @@ export function renderReactions(e, mode, now = new Date(), theme) {
   <rect x="${x}" y="${y0}" width="${tw}" height="${th}" rx="18" fill="${p.panel}" stroke="${lead ? p.orange : p.line}" stroke-width="${lead ? 2 : 1}"/>
   ${lead ? `<rect class="halo" x="${x}" y="${y0}" width="${tw}" height="${th}" rx="18" fill="none" stroke="${p.orange}" stroke-width="2"/>` : ''}
   <g transform="translate(${x + 24} ${y0 + 62})"><g class="hop" style="animation-delay:${(i * 0.35).toFixed(2)}s"><text font-family="${EMOJI}" font-size="46">${r.e}</text></g></g>
-  ${lead ? t(x + tw - 18, y0 + 30, 'N°1', 14, p.orange, 800, MONO, 'end', ' letter-spacing="1"') : ''}
+  ${lead ? t(x + tw - 18, y0 + 30, 'N°1', 14, p.orange, 800, SANS, 'end', ' letter-spacing="1"') : ''}
   ${recent ? `<circle class="pulse" cx="${x + tw - 22}" cy="${y0 + (lead ? 48 : 24)}" r="5" fill="${p.green}"/>` : ''}
   ${t(x + 24, y0 + 112, fr(n), 38, p.text, 800, SANS, 'start', ' letter-spacing="-1"')}
   ${t(x + 24, y0 + 138, r.nom, 16, p.muted, 600)}
@@ -40,14 +40,12 @@ export function renderReactions(e, mode, now = new Date(), theme) {
     : `<tspan fill="${p.faint}">aucune réaction pour l'instant : sois le premier, clique un emoji juste en dessous</tspan>`;
   const body = `${bg}
 <g class="up">
-  <rect x="32" y="30" width="148" height="30" rx="15" fill="${p.orange}" fill-opacity=".14"/>
-  <circle class="pulse" cx="50" cy="45" r="6" fill="${p.orange}"/>
-  ${t(62, 51, 'RÉACTIONS', 15, p.orange, 800, MONO, 'start', ' letter-spacing="1.5"')}
-  ${t(196, 51, 'un clic sur un emoji juste en dessous, pas de compte', 17, p.muted, 400, MONO)}
-  ${t(W - 32, 51, `${fr(e.total || 0)} au total${derniere ? ` · dernière ${relatif(derniere.le, now)}` : ''}`, 15, p.faint, 400, MONO, 'end')}
+  ${t(32, 56, 'Réactions', 32, p.text, 800)}
+  ${t(210, 55, 'un clic sur un emoji juste en dessous, pas de compte', 19, p.muted, 400, SANS)}
+  ${t(W - 32, 55, `${fr(e.total || 0)} au total${derniere ? ` · dernière ${relatif(derniere.le, now)}` : ''}`, 18, p.faint, 400, SANS, 'end')}
 </g>
 ${tuiles}
-<g class="up" style="animation-delay:.6s"><text x="32" y="${H - 32}" font-family="${MONO}" font-size="16" xml:space="preserve">${bas}</text></g>`;
+<g class="up" style="animation-delay:.6s"><text x="32" y="${H - 32}" font-family="${SANS}" font-size="16" xml:space="preserve">${bas}</text></g>`;
   const style = `.hop{animation:hop 4s cubic-bezier(.3,1.6,.5,1) infinite}
 @keyframes hop{0%,78%,100%{transform:none}84%{transform:translateY(-10px) rotate(-8deg) scale(1.12)}90%{transform:translateY(0) rotate(5deg)}}
 .bar{transform-box:fill-box;transform-origin:left;animation:bar 1.1s cubic-bezier(.6,0,.2,1) both}
@@ -59,7 +57,8 @@ ${tuiles}
 }
 
 // ───────────────────────────────────────────────────────────── en direct ──
-const SITES = [['batipro', 'Bâtipro'], ['mywattup', 'MyWattUp']];
+export const NOMS_SAAS = { batipro: 'Bâtipro', mywattup: 'MyWattUp', postpilot: 'PostPilot', passeauvert: 'Passe au Vert' };
+const SITES = Object.entries(NOMS_SAAS);
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', weekday: 'short', hourCycle: 'h23' });
 const WD = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
@@ -80,7 +79,7 @@ function ciel(p, heure, x, y, w, h) {
   const defs = `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${haut[0]}"/><stop offset="1" stop-color="${haut[1]}"/></linearGradient>
 <clipPath id="skyc"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16"/></clipPath>`;
   const k = (((heure - 6) % 12) + 12) % 12;
-  const ax = x + w * (0.2 + (0.68 * k) / 12), ay = y + 150 + (34 * Math.abs(k - 6)) / 6;
+  const ax = x + w * (0.2 + (0.68 * k) / 12), ay = y + 168 + (34 * Math.abs(k - 6)) / 6;
   const parts = [`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#sky)"/>`];
   if (!jour) {
     const rnd = graine(heure + 1);
@@ -130,36 +129,35 @@ function sparkline(pts, x, y, w, h, color, gid, red) {
 
 export function renderLive(hist, mode, now = new Date(), theme) {
   const p = palette(mode, theme);
-  const W = 1200, H = 480;
-  let [defs, bg] = cardBg(p, W, H, '70%', '30%');
+  const W = 1200, H = 536;
+  let [defs, bg] = cardBg(p, W, H);
   const pa = paris(now);
-  const [cd, cb, moment] = ciel(p, pa.h, 32, 84, 330, 300);
+  const [cd, cb, moment] = ciel(p, pa.h, 32, 88, 330, 382);
   defs += cd;
   const clock = `<g class="up">
-  <text x="56" y="152" font-family="${SANS}" font-size="64" font-weight="800" fill="#fff" letter-spacing="-2">${pa.hm}</text>
-  ${t(58, 182, `Paris · ${JOURS[pa.wd]} · ${moment}`, 19, '#fff', 600, MONO, 'start', ' fill-opacity=".85"')}
+  <text x="56" y="164" font-family="${DISPLAY}" font-size="84" font-weight="800" fill="#fff" letter-spacing="-3">${pa.hm}</text>
+  ${t(60, 198, `Paris · ${JOURS[pa.wd]} · ${moment}`, 21, '#fff', 600, SANS, 'start', ' fill-opacity=".85"')}
 </g>`;
   const rx = 394, rw = W - 394 - 32;
   const rows = SITES.map(([key, nom], i) => {
     const pts = hist[key] || [];
     const last = pts[pts.length - 1] || { ok: false, code: 0, ms: 0 };
     const up = pts.length ? (pts.filter((q) => q.ok).length / pts.length) * 100 : 0;
-    const oks = pts.filter((q) => q.ok).map((q) => q.ms);
-    const moy = oks.length ? Math.round(oks.reduce((a, b) => a + b, 0) / oks.length) : 0;
     let col = last.ok ? p.green : p.red;
     let etat = last.ok ? 'opérationnel' : last.code === 0 ? 'hors ligne' : `erreur ${last.code}`;
     if (!pts.length) [etat, col] = ['première mesure à venir', p.faint];
-    const y = 84 + i * 156;
-    const [sd, sb] = sparkline(pts, rx + 330, y + 30, rw - 360, 96, i === 0 ? p.orange : p.blue, `sp${i}`, p.red);
+    const y = 88 + i * 97;
+    const [sd, sb] = sparkline(pts, rx + 470, y + 18, rw - 590, 50, p.orange, `sp${i}`, p.red);
     defs += sd;
-    return `<g class="up" style="animation-delay:${(0.2 + i * 0.2).toFixed(1)}s">
-  <rect x="${rx}" y="${y}" width="${rw}" height="142" rx="16" fill="${p.panel}" stroke="${p.line}"/>
-  ${t(rx + 24, y + 46, nom, 30, p.text, 800, SANS, 'start', ' letter-spacing="-.5"')}
-  <circle class="pulse" cx="${rx + 32}" cy="${y + 74}" r="6" fill="${col}"/>
-  ${t(rx + 46, y + 80, etat, 17, col, 700, MONO)}
-  <text x="${rx + 24}" y="${y + 122}" font-family="${SANS}" font-size="34" font-weight="800" fill="${p.text}">${last.ok ? last.ms : '—'}<tspan font-size="18" fill="${p.muted}" font-weight="400"> ms</tspan></text>
-  ${t(rx + rw - 22, y + 24, `dispo ${up.toFixed(1)} % · moy. ${moy} ms · 24 h`.replace('.', ','), 15, p.faint, 400, MONO, 'end')}
+    return `<g class="up" style="animation-delay:${(0.1 + i * 0.1).toFixed(1)}s">
+  <rect x="${rx}" y="${y}" width="${rw}" height="86" rx="18" fill="${p.panel}" stroke="${p.line}"/>
+  ${t(rx + 26, y + 39, nom, 29, p.text, 800)}
+  <circle class="pulse" cx="${rx + 33}" cy="${y + 61}" r="6" fill="${col}"/>
+  ${t(rx + 48, y + 67, etat, 18, col, 600)}
+  <text x="${rx + 430}" y="${y + 55}" text-anchor="end" font-family="${DISPLAY}" font-size="36" font-weight="800" fill="${p.text}">${last.ok ? last.ms : '—'}<tspan font-size="18" fill="${p.muted}"> ms</tspan></text>
   ${sb}
+  ${t(rx + rw - 24, y + 41, `${up.toFixed(up === 100 ? 0 : 1).replace('.', ',')} %`, 22, p.text, 800, SANS, 'end')}
+  ${t(rx + rw - 24, y + 65, 'sur 24 h', 16, p.muted, 400, SANS, 'end')}
 </g>`;
   }).join('\n');
   const c = hist._commit;
@@ -171,16 +169,14 @@ export function renderLive(hist, mode, now = new Date(), theme) {
   const mesure = 'mesuré à l’instant · historique 24 h';
   const body = `${bg}
 <g class="up">
-  <rect x="32" y="30" width="134" height="30" rx="15" fill="${p.red}" fill-opacity=".14"/>
-  <circle class="pulse" cx="50" cy="45" r="6" fill="${p.red}"/>
-  ${t(62, 51, 'EN DIRECT', 15, p.red, 800, MONO, 'start', ' letter-spacing="1.5"')}
-  ${t(182, 51, 'salle des machines', 17, p.muted, 400, MONO)}
-  ${t(W - 32, 51, mesure, 15, p.faint, 400, MONO, 'end')}
+  <circle class="pulse" cx="40" cy="46" r="7" fill="${p.red}"/>
+  ${t(58, 57, 'En direct', 32, p.text, 800)}
+  ${t(W - 32, 54, mesure, 18, p.faint, 400, SANS, 'end')}
 </g>
 ${cb}
 ${clock}
 ${rows}
-<g class="up" style="animation-delay:.7s"><text x="32" y="${H - 34}" font-family="${MONO}" font-size="17">${bas}</text></g>`;
+<g class="up" style="animation-delay:.7s"><text x="32" y="${H - 34}" font-family="${SANS}" font-size="17">${bas}</text></g>`;
   const style = `.star{animation:tw 3s ease-in-out infinite}@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
 .spin{animation:spin 24s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .cloud{animation:cloud 30s linear infinite}@keyframes cloud{from{transform:translateX(-120px)}to{transform:translateX(380px)}}
@@ -209,7 +205,7 @@ export function renderThemeActuel(th, themes, ordre, now = new Date(), lang = 'f
   const dots = ['orange', 'blue', 'green', 'text'].map((k, i) => `<circle cx="${(th.auto ? 400 : 318) + i * 26}" cy="56" r="9" fill="${p[k]}"/>`).join('');
   const mini = ordre.map((k, i) => {
     const q = palette('dark', k);
-    return `<circle cx="${W - 330 + i * 18}" cy="78" r="6" fill="${q.orange}"${k === id ? ` stroke="${p.text}" stroke-width="2"` : ''}/>`;
+    return `<circle cx="${(W - 336 + (i * 296) / Math.max(ordre.length - 1, 1)).toFixed(1)}" cy="80" r="${k === id ? 6 : 3.6}" fill="${q.orange}"${k === id ? ` stroke="${p.text}" stroke-width="2"` : ''}/>`;
   }).join('');
   const n = th.changements || 0;
   let info;
@@ -218,14 +214,14 @@ export function renderThemeActuel(th, themes, ordre, now = new Date(), lang = 'f
   else info = th.le ? `choisi ${relatif(th.le, now)} · ${n} changement${n > 1 ? 's' : ''}` : 'il s’applique à tout le profil';
   const body = `${bg}
 <g class="up">
-  ${t(36, 44, en ? '🎨 PROFILE THEME' : '🎨 THÈME DU PROFIL', 14, p.orange, 800, MONO, 'start', ' letter-spacing="1.5"')}
+  ${t(36, 44, en ? 'Profile theme' : 'Thème du profil', 18, p.muted)}
   ${t(36, 84, nom, 34, p.text, 800, SANS, 'start', ' letter-spacing="-.5"')}
   ${dots}
-  ${t(th.auto ? 522 : 440, 62, info, 15, p.faint, 400, MONO)}
+  ${t(th.auto ? 522 : 440, 62, info, 15, p.faint, 400, SANS)}
 </g>
 <g class="up" style="animation-delay:.2s">
   <rect x="${W - 344}" y="22" width="312" height="36" rx="18" fill="${p.orange}" fill-opacity=".14" stroke="${p.orange}" stroke-opacity=".5"/>
-  <g class="nudge">${t(W - 188, 46, en ? `${ordre.length + 1} themes · menu below ▾` : `${ordre.length + 1} thèmes · menu en dessous ▾`, 15, p.orange, 800, MONO, 'middle')}</g>
+  <g class="nudge">${t(W - 188, 46, en ? `${ordre.length + 1} themes in the menu below` : `${ordre.length + 1} thèmes dans le menu dessous`, 15, p.orange, 800, SANS, 'middle')}</g>
   ${mini}
 </g>`;
   const style = `.nudge{animation:nudge 2.4s ease-in-out infinite}@keyframes nudge{0%,60%,100%{transform:none}75%{transform:translateY(3px)}}`;
